@@ -63,6 +63,21 @@ describe("TitlePill", () => {
     expect(h.className).toContain("uppercase");
     expect(h.className).toContain("whitespace-nowrap");
   });
+
+  it("shrinks the font to fit long titles on one line (no overflow)", () => {
+    render(<TitlePill>Database &amp; Mapping Lansia</TitlePill>);
+    const h = screen.getByRole("heading");
+    // 25 characters -> font size scales with the container width
+    expect(h.style.fontSize).toBe("min(28px, calc((100cqw - 40px) / 17))");
+    expect(h.parentElement!.className).toContain("@container");
+  });
+
+  it("keeps the full 28px size for short titles (corner: 10 chars)", () => {
+    render(<TitlePill>Menu Utama</TitlePill>);
+    expect(screen.getByRole("heading").style.fontSize).toBe(
+      "min(28px, calc((100cqw - 40px) / 6.8))",
+    );
+  });
 });
 
 describe("ActionBar", () => {
