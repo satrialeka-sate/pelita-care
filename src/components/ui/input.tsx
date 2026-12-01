@@ -81,7 +81,15 @@ export function DateInput({ label, help, error, id, className, ...props }: TextI
       <div className="relative">
         <input
           type="date"
-          className={cn(CONTROL, "min-h-[52px] pr-12", className)}
+          className={cn(
+            CONTROL,
+            "min-h-[52px] pr-12",
+            // Native icon stays clickable but invisible, stretched over the design icon.
+            "[&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:right-3",
+            "[&::-webkit-calendar-picker-indicator]:size-8 [&::-webkit-calendar-picker-indicator]:cursor-pointer",
+            "[&::-webkit-calendar-picker-indicator]:opacity-0",
+            className,
+          )}
           {...controlProps}
           {...props}
         />

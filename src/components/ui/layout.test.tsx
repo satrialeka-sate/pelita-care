@@ -68,15 +68,14 @@ describe("TitlePill", () => {
     render(<TitlePill>Database &amp; Mapping Lansia</TitlePill>);
     const h = screen.getByRole("heading");
     // 25 characters -> font size scales with the container width
-    expect(h.style.fontSize).toBe("min(28px, calc((100cqw - 40px) / 17))");
+    expect(h.style.getPropertyValue("--title-em")).toBe("17");
+    expect(h.className).toContain("text-[min(28px,calc((100cqw-40px)/var(--title-em)))]");
     expect(h.parentElement!.className).toContain("@container");
   });
 
   it("keeps the full 28px size for short titles (corner: 10 chars)", () => {
     render(<TitlePill>Menu Utama</TitlePill>);
-    expect(screen.getByRole("heading").style.fontSize).toBe(
-      "min(28px, calc((100cqw - 40px) / 6.8))",
-    );
+    expect(screen.getByRole("heading").style.getPropertyValue("--title-em")).toBe("6.8");
   });
 });
 
