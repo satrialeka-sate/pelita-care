@@ -48,6 +48,19 @@ describe("KUNJUNGAN_MENU (PRD 6.1)", () => {
   });
 });
 
+describe("module menu icons (Figma 1.2 / 2.0)", () => {
+  it.each([
+    ["DATABASE_MENU", DATABASE_MENU],
+    ["KUNJUNGAN_MENU", KUNJUNGAN_MENU],
+  ] as const)("%s uses blue outline icons, no tiles or artwork", (_, menu) => {
+    const { container } = render(<>{menu.map((m) => m.icon)}</>);
+    const svgs = container.querySelectorAll("svg");
+    expect(svgs).toHaveLength(menu.length);
+    svgs.forEach((svg) => expect(svg).toHaveClass("text-primary"));
+    expect(container.querySelectorAll("img, [data-tile]")).toHaveLength(0);
+  });
+});
+
 describe("menu titles (corner case: PRD 'judul satu baris')", () => {
   it("are unique within each menu so React keys never collide", () => {
     for (const menu of [MAIN_MENU, DATABASE_MENU, KUNJUNGAN_MENU]) {
