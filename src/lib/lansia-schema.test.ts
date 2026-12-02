@@ -1,0 +1,330 @@
+import { describe, expect, it } from "vitest";
+import {
+  emptyDraft,
+  firstErrors,
+  lansiaSchema,
+  normalizePhone,
+  STEP_COUNT,
+  stepSchema,
+  type LansiaDraft,
+} from "./lansia-schema";
+
+const TODAY = "2026-12-02";
+
+/** A complete, valid draft (fictional data). */
+function validDraft(overrides: Partial<LansiaDraft> = {}): LansiaDraft {
+  return {
+    ...emptyDraft(TODAY),
+    nama_lengkap: "  Siti Aminah ",
+    nik: "9999010101450001",
+    jenis_kelamin: "P",
+    tanggal_lahir: "1945-01-01",
+    alamat: "Jl. Cempaka Putih Barat No. 1",
+    rt: "03",
+    status_tinggal: "sendiri",
+    kontak_1: { nama: "Rina", hubungan: "Anak", no_hp: "080022220001", terverifikasi: true },
+    tingkat_kondisi: "berat",
+    prioritas: "P1",
+    alasan_prioritas: "Tinggal sendiri dan terbaring",
+    setuju_didata: true,
+    ...overrides,
+  };
+}
+
+const errorsOf = (step: number, draft: LansiaDraft) => {
+  const result = stepSchema(step, TODAY).safeParse(draft);
+  return result.success ? {} : firstErrors(result.error);
+};
+
+describe("emptyDraft", () => {
+  it("starts with today's date, status Aktif and nothing else filled", () => {
+    const draft = emptyDraft(TODAY);
+    expect(draft.tanggal_pendataan).toBe(TODAY);
+    expect(draft.status).toBe("aktif");
+    expect(draft.nama_lengkap).toBe("");
+    expect(draft.alat_bantu).toEqual([]);
+    expect(draft.butuh_pangan).toBe(false);
+    expect(draft.setuju_didata).toBe(false);
+    expect(draft.kontak_2).toEqual({ nama: "", hubungan: "", no_hp: "", terverifikasi: false });
+  });
+});
+
+describe("normalizePhone (rule 8.12: stored as 08xx without spaces)", () => {
+  it.each([
+    ["0812-3456-7890", "081234567890"],
+    ["+62 812 3456 7890", "081234567890"],
+    [" 0800 2222 0001 ", "080022220001"],
+    ["", ""],
+  ])("%j -> %j", (raw, expected) => {
+    expect(normalizePhone(raw)).toBe(expected);
+  });
+});
+
+describe("lansiaSchema (whole form, re-checked on the server)", () => {
+  it("accepts a valid draft and cleans it for the database", () => {
+    const data = lansiaSchema(TODAY).parse(validDraft());
+    expect(data.nama_lengkap).toBe("Siti Aminah");
+    expect(data.nama_panggilan).toBeNull();
+    expect(data.mobilitas).toBeNull();
+    expect(data.pic_relawan_id).toBeNull();
+    expect(data.kontak_1.no_hp).toBe("080022220001");
+    expect(data.kontak_2).toBeNull();
+    expect(data.ket_pangan).toBeNull();
+  });
+
+  it("never accepts client-chosen system fields (kode, foto_path, id)", () => {
+    const data = lansiaSchema(TODAY).parse({
+      ...validDraft(),
+      kode: "PC-RW03-9999",
+      foto_path: "../lain/foto.jpg",
+      id: "b0000000-0000-4000-8000-000000000001",
+    });
+    expect(data).not.toHaveProperty("kode");
+    expect(data).not.toHaveProperty("foto_path");
+    expect(data).not.toHaveProperty("id");
+  });
+
+  // PRD 8.10
+  it("refuses to save without consent to be recorded", () => {
+    const result = lansiaSchema(TODAY).safeParse(validDraft({ setuju_didata: false }));
+    expect(result.success).toBe(false);
+    expect(firstErrors(result.error!)).toEqual({
+      setuju_didata: "Data hanya boleh disimpan bila lansia atau wali setuju didata",
+    });
+  });
+
+  it("keeps chosen options and the note of a checked need", () => {
+    const data = lansiaSchema(TODAY).parse(
+      validDraft({ mobilitas: "terbaring", butuh_pangan: true, ket_pangan: " Makan siang " }),
+    );
+    expect(data.mobilitas).toBe("terbaring");
+    expect(data.ket_pangan).toBe("Makan siang");
+  });
+
+  it("drops the note of an unchecked need", () => {
+    const data = lansiaSchema(TODAY).parse(validDraft({ butuh_sosial: false, ket_sosial: "teks lama" }));
+    expect(data.ket_sosial).toBeNull();
+  });
+
+  it("rejects text longer than the limit (A03: bounded input)", () => {
+    expect(lansiaSchema(TODAY).safeParse(validDraft({ alamat: "x".repeat(301) })).success).toBe(false);
+    expect(lansiaSchema(TODAY).safeParse(validDraft({ catatan_terbatas: "x".repeat(1001) })).success).toBe(false);
+  });
+});
+
+describe("step 1 · Identitas & Status", () => {
+  it("passes with the required fields", () => {
+    expect(errorsOf(1, validDraft())).toEqual({});
+  });
+
+  it("reports each problem under its own field", () => {
+    expect(
+      errorsOf(
+        1,
+        validDraft({ nama_lengkap: " S ", nik: "12345", jenis_kelamin: "", tanggal_lahir: "", status: "" }),
+      ),
+    ).toEqual({
+      nama_lengkap: "Nama lengkap minimal 2 huruf",
+      nik: "NIK harus 16 angka",
+      jenis_kelamin: "Pilih jenis kelamin",
+      tanggal_lahir: "Isi tanggal lahir",
+      status: "Pilih status",
+    });
+  });
+
+  it("allows an empty NIK and ignores spaces in a typed one", () => {
+    expect(errorsOf(1, validDraft({ nik: "" }))).toEqual({});
+    expect(lansiaSchema(TODAY).parse(validDraft({ nik: "9999 0101 0145 0001" })).nik).toBe("9999010101450001");
+  });
+
+  it("rejects dates in the future, but accepts today (boundary)", () => {
+    expect(errorsOf(1, validDraft({ tanggal_lahir: "2026-12-03" }))).toEqual({
+      tanggal_lahir: "Tanggal lahir tidak boleh di masa depan",
+    });
+    expect(errorsOf(1, validDraft({ tanggal_pendataan: "2026-12-03" }))).toEqual({
+      tanggal_pendataan: "Tanggal pendataan tidak boleh di masa depan",
+    });
+    expect(errorsOf(1, validDraft({ tanggal_pendataan: TODAY }))).toEqual({});
+  });
+
+  it("rejects impossible or malformed dates", () => {
+    expect(errorsOf(1, validDraft({ tanggal_lahir: "1945-02-30" }))).toEqual({
+      tanggal_lahir: "Tanggal tidak valid",
+    });
+    expect(errorsOf(1, validDraft({ tanggal_lahir: "01/01/1945" }))).toEqual({
+      tanggal_lahir: "Tanggal tidak valid",
+    });
+    expect(errorsOf(1, validDraft({ tanggal_lahir: "1899-12-31" }))).toEqual({
+      tanggal_lahir: "Tanggal tidak valid",
+    });
+  });
+
+  it("rejects a value outside the option list", () => {
+    expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih jenis kelamin" });
+  });
+
+  it("only checks its own fields", () => {
+    expect(errorsOf(1, validDraft({ alamat: "", prioritas: "" }))).toEqual({});
+  });
+});
+
+describe("step 2 · Alamat & Tempat Tinggal", () => {
+  it("requires address, RT and living status", () => {
+    expect(errorsOf(2, validDraft({ alamat: "  ", rt: "", status_tinggal: "" }))).toEqual({
+      alamat: "Isi alamat lengkap",
+      rt: "Pilih RT",
+      status_tinggal: "Pilih status tinggal",
+    });
+  });
+
+  it("only accepts RT 01-08", () => {
+    expect(errorsOf(2, validDraft({ rt: "09" }))).toEqual({ rt: "Pilih RT" });
+    expect(errorsOf(2, validDraft({ rt: "08" }))).toEqual({});
+  });
+});
+
+describe("step 3 · Kontak Darurat", () => {
+  it("requires contact 1 and checks the phone format", () => {
+    expect(
+      errorsOf(3, validDraft({ kontak_1: { nama: "", hubungan: "", no_hp: "0712345678", terverifikasi: false } })),
+    ).toEqual({
+      "kontak_1.nama": "Isi nama kontak",
+      "kontak_1.hubungan": "Isi hubungan dengan lansia",
+      "kontak_1.no_hp": "Nomor HP harus diawali 08 atau +62",
+    });
+  });
+
+  it("accepts +62 numbers and stores them as 08xx", () => {
+    const data = lansiaSchema(TODAY).parse(
+      validDraft({ kontak_1: { nama: "Rina", hubungan: "Anak", no_hp: "+62 800 2222 0001", terverifikasi: false } }),
+    );
+    expect(data.kontak_1.no_hp).toBe("080022220001");
+  });
+
+  it("rejects phone numbers that are too short or too long (boundaries 10 and 13 digits)", () => {
+    const withHp = (no_hp: string) =>
+      errorsOf(3, validDraft({ kontak_1: { nama: "Rina", hubungan: "Anak", no_hp, terverifikasi: false } }));
+    expect(withHp("080012345")).toHaveProperty("kontak_1.no_hp");
+    expect(withHp("0800123456")).toEqual({});
+    expect(withHp("0800123456789")).toEqual({});
+    expect(withHp("08001234567890")).toHaveProperty("kontak_1.no_hp");
+  });
+
+  it("treats an empty contact 2 as none, but a half-filled one as incomplete", () => {
+    expect(errorsOf(3, validDraft())).toEqual({});
+    expect(
+      errorsOf(3, validDraft({ kontak_2: { nama: "Budi", hubungan: "", no_hp: "", terverifikasi: false } })),
+    ).toEqual({
+      "kontak_2.hubungan": "Isi hubungan dengan lansia",
+      "kontak_2.no_hp": "Nomor HP harus diawali 08 atau +62",
+    });
+  });
+
+  it("keeps a complete contact 2", () => {
+    const kontak_2 = { nama: " Budi ", hubungan: "Tetangga", no_hp: "080022220002", terverifikasi: false };
+    expect(lansiaSchema(TODAY).parse(validDraft({ kontak_2 })).kontak_2).toEqual({ ...kontak_2, nama: "Budi" });
+  });
+});
+
+describe("step 4 · Kesehatan", () => {
+  it("requires the screening level", () => {
+    expect(errorsOf(4, validDraft({ tingkat_kondisi: "" }))).toEqual({
+      tingkat_kondisi: "Pilih tingkat kondisi",
+    });
+  });
+
+  it("does not allow 'Tidak ada' together with an aid", () => {
+    expect(errorsOf(4, validDraft({ alat_bantu: ["tidak_ada", "tongkat"] }))).toEqual({
+      alat_bantu: "“Tidak ada” tidak bisa dipilih bersama alat bantu lain",
+    });
+    expect(errorsOf(4, validDraft({ alat_bantu: ["tongkat", "kacamata"] }))).toEqual({});
+  });
+
+  it("rejects unknown or repeated aids", () => {
+    expect(errorsOf(4, validDraft({ alat_bantu: ["jetpack"] }))).toHaveProperty("alat_bantu");
+    expect(errorsOf(4, validDraft({ alat_bantu: ["tongkat", "tongkat"] }))).toHaveProperty("alat_bantu");
+  });
+});
+
+describe("step 5 · Kebutuhan", () => {
+  it("requires a note for every checked need", () => {
+    expect(
+      errorsOf(5, validDraft({ butuh_pangan: true, ket_pangan: " ", butuh_rumah: true, ket_rumah: "Atap bocor" })),
+    ).toEqual({ ket_pangan: "Tuliskan keterangan kebutuhan" });
+  });
+
+  it("passes when nothing is checked", () => {
+    expect(errorsOf(5, validDraft())).toEqual({});
+  });
+});
+
+describe("step 6 · Ekonomi & Bantuan", () => {
+  it("is all optional", () => {
+    expect(errorsOf(6, validDraft())).toEqual({});
+  });
+
+  it("keeps free-text social aid status", () => {
+    expect(lansiaSchema(TODAY).parse(validDraft({ status_bansos: " PKH " })).status_bansos).toBe("PKH");
+  });
+
+  it("rejects values outside the lists", () => {
+    expect(errorsOf(6, validDraft({ kondisi_ekonomi: "kaya" }))).toEqual({
+      kondisi_ekonomi: "Pilih dari daftar",
+    });
+  });
+});
+
+describe("step 7 · Prioritas & Pendampingan (rule 8.4)", () => {
+  it("requires a priority and a reason of at least 10 characters", () => {
+    expect(errorsOf(7, validDraft({ prioritas: "", alasan_prioritas: " pendek  " }))).toEqual({
+      prioritas: "Pilih prioritas",
+      alasan_prioritas: "Alasan prioritas minimal 10 karakter",
+    });
+    expect(errorsOf(7, validDraft({ alasan_prioritas: "1234567890" }))).toEqual({});
+  });
+
+  it("checks the volunteer id format", () => {
+    expect(errorsOf(7, validDraft({ pic_relawan_id: "bukan-uuid" }))).toEqual({
+      pic_relawan_id: "Pilih relawan dari daftar",
+    });
+    expect(errorsOf(7, validDraft({ pic_relawan_id: "a0000000-0000-4000-8000-000000000001" }))).toEqual({});
+  });
+
+  it("does not accept a last visit in the future", () => {
+    expect(errorsOf(7, validDraft({ tanggal_kunjungan_terakhir: "2026-12-03" }))).toEqual({
+      tanggal_kunjungan_terakhir: "Tanggal kunjungan tidak boleh di masa depan",
+    });
+  });
+});
+
+describe("step 8 · Foto & Persetujuan", () => {
+  it("requires consent to be recorded", () => {
+    expect(errorsOf(8, validDraft({ setuju_didata: false }))).toHaveProperty("setuju_didata");
+  });
+
+  it("does not accept a photo date in the future", () => {
+    expect(errorsOf(8, validDraft({ tanggal_foto: "2026-12-03" }))).toEqual({
+      tanggal_foto: "Tanggal foto tidak boleh di masa depan",
+    });
+  });
+});
+
+describe("stepSchema", () => {
+  it("has one schema per step", () => {
+    expect(STEP_COUNT).toBe(8);
+    for (let step = 1; step <= STEP_COUNT; step++) {
+      expect(stepSchema(step, TODAY).safeParse(validDraft()).success).toBe(true);
+    }
+  });
+
+  it.each([0, 9, 1.5])("rejects step %s", (step) => {
+    expect(() => stepSchema(step, TODAY)).toThrow(RangeError);
+  });
+});
+
+describe("firstErrors", () => {
+  it("keeps only the first message per field and names root issues 'form'", () => {
+    const result = lansiaSchema(TODAY).safeParse("bukan objek");
+    expect(firstErrors(result.error!)).toEqual({ form: expect.any(String) });
+  });
+});

@@ -35,3 +35,10 @@ export function initials(name: string): string {
   const letters = words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0];
   return letters.toUpperCase();
 }
+
+const isoDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" });
+
+/** Today's date in Jakarta as "YYYY-MM-DD" (the value of a date input). */
+export function todayJakarta(now: Date = new Date()): string {
+  return isoDateFormat.format(now);
+}
