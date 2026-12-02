@@ -119,3 +119,17 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
     }
   });
 });
+
+test.describe("Panduan Database (PRD 5.8)", () => {
+  test("the Panduan tab opens the guide with the tab lit and no horizontal scroll", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Panduan" }).click();
+    await expect(page).toHaveURL("/database/panduan");
+    await expect(page.getByRole("heading", { level: 1, name: "Panduan Database" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(11);
+    await expect(
+      page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Panduan" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+  });
+});
