@@ -10,7 +10,7 @@ const GLYPH_EM = 68;
 export function TitlePill({ children }: { children: string }) {
   const divisor = Math.round(children.length * GLYPH_EM) / 100;
   return (
-    <div className="@container flex justify-center">
+    <div className="@container flex w-full justify-center">
       <h1
         style={{ "--title-em": divisor } as CSSProperties}
         className="max-w-full text-[min(28px,calc((100cqw-40px)/var(--title-em)))] rounded-2xl bg-brand-yellow px-5 py-2 text-center leading-tight font-extrabold whitespace-nowrap text-brand-blue uppercase shadow-sm"

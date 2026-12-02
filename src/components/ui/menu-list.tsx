@@ -17,7 +17,7 @@ type MenuListProps = {
 };
 
 const ROW =
-  "flex min-h-12 w-full items-center gap-4 rounded-xl py-2 text-left text-brand-blue " +
+  "flex min-h-12 w-full items-center gap-3 rounded-xl py-2 text-left text-brand-blue " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
@@ -70,7 +70,10 @@ function MenuRowContent({
       </span>
       <span
         data-testid="menu-title"
-        className={cn("min-w-0 flex-1 truncate", size === "lg" ? "text-h2" : "text-h3")}
+        className={cn(
+          "min-w-0 flex-1 truncate",
+          size === "lg" ? "text-h3" : "text-body-l font-bold",
+        )}
       >
         {number}. {item.title}
       </span>
