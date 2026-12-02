@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatJam, formatTanggal, initials, usiaLabel } from "./format";
+import { formatJam, formatTanggal, initials, todayJakarta, usiaLabel } from "./format";
 
 describe("formatTanggal (rule 8.12: '18 Nov 2026', Asia/Jakarta)", () => {
   it.each([
@@ -62,5 +62,19 @@ describe("initials (avatar)", () => {
     ["", "?"],
   ])("%j -> %s", (name, expected) => {
     expect(initials(name)).toBe(expected);
+  });
+});
+
+describe("todayJakarta (date inputs and 'not in the future' checks use Jakarta time)", () => {
+  it("returns the Jakarta date as YYYY-MM-DD", () => {
+    expect(todayJakarta(new Date("2026-12-02T10:00:00Z"))).toBe("2026-12-02");
+  });
+
+  it("is already the next day in Jakarta at 17:00 UTC (corner case)", () => {
+    expect(todayJakarta(new Date("2026-12-31T17:00:00Z"))).toBe("2027-01-01");
+  });
+
+  it("defaults to now", () => {
+    expect(todayJakarta()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
