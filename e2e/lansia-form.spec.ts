@@ -152,6 +152,7 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     );
     await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
     await page.getByRole("link", { name: new RegExp(NAMA) }).click();
+    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
     const detailUrl = page.url();
     await page.getByRole("link", { name: "Perbarui Data" }).click();
     for (let i = 0; i < 7; i++) await lanjut(page);

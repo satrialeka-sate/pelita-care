@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,6 +78,13 @@ describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
     render(<Harness step={8} initial={{ setuju_difoto: true, tanggal_foto: "2026-11-30" }} />);
     await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
     expect(latest.tanggal_foto).toBe("2026-11-30");
+  });
+
+  it("ignores a closed file picker (no file)", () => {
+    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
+    fireEvent.change(screen.getByLabelText(/Ambil atau unggah foto/), { target: { files: [] } });
+    expect(latestFoto).toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("removes the chosen photo", async () => {

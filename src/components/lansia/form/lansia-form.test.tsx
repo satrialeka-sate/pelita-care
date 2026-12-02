@@ -35,7 +35,7 @@ const FOTO_PATH = `${ID}/c0000000-0000-4000-8000-000000000001.jpg`;
 function setup(props: Partial<LansiaFormProps> = {}) {
   const action = vi.fn<LansiaFormProps["action"]>().mockResolvedValue({ ok: true, id: ID, kode: "PC-RW03-0009" });
   const fotoActions = {
-    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: FOTO_PATH, signedUrl: "http://x/upload" }),
+    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: FOTO_PATH, signedUrl: "https://x/upload" }),
     simpan: vi.fn<FotoActions["simpan"]>().mockResolvedValue({ ok: true }),
   };
   render(
@@ -71,7 +71,7 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}`));
     expect(action).toHaveBeenCalledOnce();
     expect(fotoActions.minta).toHaveBeenCalledWith(ID, "image/jpeg");
-    expect(put).toHaveBeenCalledWith("http://x/upload", expect.objectContaining({ method: "PUT" }));
+    expect(put).toHaveBeenCalledWith("https://x/upload", expect.objectContaining({ method: "PUT" }));
     expect(fotoActions.simpan).toHaveBeenCalledWith(ID, FOTO_PATH, TODAY);
     put.mockRestore();
   });
@@ -92,6 +92,15 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Isi tanggal foto");
     expect(action).not.toHaveBeenCalled();
+  });
+
+  it("treats a crashing photo action as a failed upload", async () => {
+    const { fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
+    fotoActions.minta.mockRejectedValueOnce(new Error("network"));
+    await goToStep(8);
+    await pickFoto();
+    await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("foto belum: Foto gagal diunggah.");
   });
 
   it("keeps the saved data when the upload fails and retries as an update", async () => {

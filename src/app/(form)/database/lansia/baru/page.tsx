@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -6,7 +7,7 @@ import { getActiveRelawan } from "@/lib/data/relawan";
 import { todayJakarta } from "@/lib/format";
 import { emptyDraft } from "@/lib/lansia-schema";
 import { getDb } from "@/lib/supabase/server";
-import { simpanLansiaAction } from "../actions";
+import { mintaUploadFotoAction, simpanFotoAction, simpanLansiaAction } from "../actions";
 import { FormSkeleton } from "../form-skeleton";
 
 export const metadata: Metadata = { title: "Tambah Data Lansia · Pelita Care" };
@@ -26,11 +27,15 @@ async function TambahForm() {
   const relawan = await getActiveRelawan(getDb());
   return (
     <LansiaForm
+      // Next keeps visited routes alive (Activity); a fresh key per request
+      // remounts the form so a new visit never resumes a finished save.
+      key={randomUUID()}
       today={today}
       initialDraft={emptyDraft(today)}
       relawan={relawan}
       cancelHref="/database/lansia"
       action={simpanLansiaAction}
+      fotoActions={{ minta: mintaUploadFotoAction, simpan: simpanFotoAction }}
     />
   );
 }
