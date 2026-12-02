@@ -29,16 +29,26 @@ function useField({ id, help, error }: Omit<FieldProps, "label">) {
       "aria-invalid": error ? (true as const) : undefined,
       "aria-describedby": hasMessage ? messageId : undefined,
     },
-    message: error ? (
-      <p id={messageId} role="alert" className="text-body-s text-danger">
+    message: <FieldMessage id={messageId} help={help} error={error} />,
+  };
+}
+
+function FieldMessage({ id, help, error }: { id: string; help?: string; error?: string }) {
+  if (error) {
+    return (
+      <p id={id} role="alert" className="text-body-s text-danger">
         {error}
       </p>
-    ) : help ? (
-      <p id={messageId} className="text-body-s text-muted">
+    );
+  }
+  if (help) {
+    return (
+      <p id={id} className="text-body-s text-muted">
         {help}
       </p>
-    ) : null,
-  };
+    );
+  }
+  return null;
 }
 
 function FieldShell({
