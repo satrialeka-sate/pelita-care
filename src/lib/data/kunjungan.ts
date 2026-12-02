@@ -4,6 +4,7 @@ import { firstErrors } from "@/lib/schema-utils";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
 import { isUuid } from "./lansia";
+import type { JadwalQuery } from "@/lib/jadwal-query";
 import { toSearchFilter } from "./search";
 
 export const PILIHAN_COLUMNS = "id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id" as const;
@@ -63,4 +64,104 @@ export async function simpanJadwal(db: Db, draft: unknown, today: string): Promi
   }
   if (error || !data) throw new DataError("Jadwal tidak dapat disimpan.", error?.code);
   return { ok: true, id: data.id, tanggal: data.tanggal };
+}
+
+// ------------------------------------------------ Jadwal mingguan (PRD 6.3)
+
+export const JADWAL_COLUMNS =
+  "id, tanggal, jam, jenis, status, " +
+  "lansia:lansia_id(id, nama_lengkap, rt, prioritas, patokan_rumah, kontak_darurat(urutan, no_hp)), " +
+  "relawan_1:relawan_1_id(nama), relawan_2:relawan_2_id(nama)";
+
+export type JadwalItem = {
+  id: string;
+  tanggal: string;
+  jam: string;
+  jenis: string;
+  status: string;
+  lansia: {
+    id: string;
+    nama_lengkap: string;
+    rt: string;
+    prioritas: string;
+    patokan_rumah: string | null;
+    /** Emergency contact 1, for the Telepon button. */
+    telepon: string | null;
+  };
+  relawan: string[];
+};
+
+type JadwalRow = Omit<JadwalItem, "lansia" | "relawan"> & {
+  lansia: Omit<JadwalItem["lansia"], "telepon"> & { kontak_darurat: { urutan: number; no_hp: string }[] };
+  relawan_1: { nama: string };
+  relawan_2: { nama: string } | null;
+};
+
+const JADWAL_FAILED = "Jadwal kunjungan tidak dapat dimuat.";
+const TAB_LIMIT = 50;
+
+type Filterable<Q> = {
+  eq(column: string, value: string): Q;
+  neq(column: string, value: string): Q;
+  gt(column: string, value: string): Q;
+  lt(column: string, value: string): Q;
+};
+
+/** The filters of each tab. "Terlambat" is computed, never stored (rule 8.8). */
+function filterTab<Q extends Filterable<Q>>(query: Q, { tanggal, tab }: JadwalQuery, today: string): Q {
+  switch (tab) {
+    case "hari":
+      return query.eq("tanggal", tanggal).neq("status", "dibatalkan");
+    case "akan_datang":
+      return query.eq("status", "terjadwal").gt("tanggal", today);
+    case "selesai":
+      return query.eq("status", "selesai");
+    case "terlambat":
+      return query.eq("status", "terjadwal").lt("tanggal", today);
+  }
+}
+
+function toItem({ lansia, relawan_1, relawan_2, ...visit }: JadwalRow): JadwalItem {
+  const { kontak_darurat, ...profil } = lansia;
+  return {
+    ...visit,
+    lansia: { ...profil, telepon: kontak_darurat.find((k) => k.urutan === 1)?.no_hp ?? null },
+    relawan: [relawan_1.nama, ...(relawan_2 ? [relawan_2.nama] : [])],
+  };
+}
+
+/** Cards for one tab: the chosen day by time, or up to 50 across days. */
+export async function getJadwal(db: Db, query: JadwalQuery, today: string): Promise<JadwalItem[]> {
+  const filtered = filterTab(db.from("kunjungan").select(JADWAL_COLUMNS), query, today);
+  const latestFirst = { ascending: query.tab !== "selesai" };
+  const ordered =
+    query.tab === "hari"
+      ? filtered.order("jam", { ascending: true })
+      : filtered.order("tanggal", latestFirst).order("jam", latestFirst).limit(TAB_LIMIT);
+  const { data, error } = await ordered;
+  failIf(error, JADWAL_FAILED);
+  return ((data ?? []) as unknown as JadwalRow[]).map(toItem);
+}
+
+/** Number of visits in a tab, without loading the rows. */
+export async function countJadwal(db: Db, query: JadwalQuery, today: string): Promise<number> {
+  const { count, error } = await filterTab(
+    db.from("kunjungan").select("id", { count: "exact", head: true }),
+    query,
+    today,
+  );
+  failIf(error, JADWAL_FAILED);
+  return count ?? 0;
+}
+
+/** Days between `dari` and `sampai` with at least one visit that is not cancelled. */
+export async function getTanggalBerkunjung(db: Db, dari: string, sampai: string): Promise<string[]> {
+  const { data, error } = await db
+    .from("kunjungan")
+    .select("tanggal")
+    .gte("tanggal", dari)
+    .lte("tanggal", sampai)
+    .neq("status", "dibatalkan");
+  failIf(error, JADWAL_FAILED);
+  return [...new Set((data ?? []).map((r) => r.tanggal))];
 }
