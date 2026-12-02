@@ -132,6 +132,11 @@ describe("getLansiaDetail (PRD 5.4)", () => {
     expect(queries).toHaveLength(0);
   });
 
+  it("returns an empty contact list when contacts come back as null", async () => {
+    const { db } = fakeSupabase({ data: { ...lansia, pic_relawan_id: null } }, { data: null });
+    await expect(getLansiaDetail(db, id)).resolves.toMatchObject({ kontak: [] });
+  });
+
   it("keeps a missing PIC name as null (volunteer deleted)", async () => {
     const { db } = fakeSupabase({ data: lansia }, { data: kontak }, { data: null });
     await expect(getLansiaDetail(db, id)).resolves.toMatchObject({ picNama: null });
