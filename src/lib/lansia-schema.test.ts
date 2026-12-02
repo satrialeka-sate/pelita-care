@@ -5,6 +5,7 @@ import {
   lansiaSchema,
   normalizePhone,
   STEP_COUNT,
+  stepOfField,
   stepSchema,
   type LansiaDraft,
 } from "./lansia-schema";
@@ -326,5 +327,26 @@ describe("firstErrors", () => {
   it("keeps only the first message per field and names root issues 'form'", () => {
     const result = lansiaSchema(TODAY).safeParse("bukan objek");
     expect(firstErrors(result.error!)).toEqual({ form: expect.any(String) });
+  });
+});
+
+describe("stepOfField (jump to the step of a server-side error)", () => {
+  it.each([
+    ["nama_lengkap", 1],
+    ["rt", 2],
+    ["kontak_1.no_hp", 3],
+    ["kontak_2", 3],
+    ["alat_bantu", 4],
+    ["ket_pangan", 5],
+    ["status_bansos", 6],
+    ["alasan_prioritas", 7],
+    ["setuju_didata", 8],
+  ])("%s is on step %i", (key, step) => {
+    expect(stepOfField(key)).toBe(step);
+  });
+
+  it("sends unknown keys and root errors to the last step", () => {
+    expect(stepOfField("form")).toBe(STEP_COUNT);
+    expect(stepOfField("tidak_ada")).toBe(STEP_COUNT);
   });
 });

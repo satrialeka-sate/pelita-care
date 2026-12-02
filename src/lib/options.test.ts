@@ -48,3 +48,22 @@ describe("every option list", () => {
     expect(list.every((o) => o.label.trim().length > 0)).toBe(true);
   });
 });
+
+// Option cards in the form show a short description under the title (Figma 1.6).
+describe("lists shown as option cards", () => {
+  it.each([
+    ["PRIORITAS", options.PRIORITAS],
+    ["STATUS_TINGGAL", options.STATUS_TINGGAL],
+    ["TINGKAT_KONDISI", options.TINGKAT_KONDISI],
+    ["KONDISI_EKONOMI", options.KONDISI_EKONOMI],
+  ] as const)("%s has a description for every option", (_, list) => {
+    expect(list.every((o) => o.description.trim().length > 0)).toBe(true);
+  });
+});
+
+describe("HUBUNGAN_KONTAK (usulan)", () => {
+  it("stores the label itself, since the column is free text", () => {
+    expect(options.HUBUNGAN_KONTAK.every((o) => o.value === o.label)).toBe(true);
+    expect(options.HUBUNGAN_KONTAK.map((o) => o.value)).toContain("Tetangga / Ketua RT");
+  });
+});
