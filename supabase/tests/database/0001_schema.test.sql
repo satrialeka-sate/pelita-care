@@ -35,6 +35,9 @@ select ok(
 );
 
 -- ---------------------------------------------------------- fixtures
+-- Start from empty tables so counts below do not depend on seed.sql
+-- (TRUNCATE is transactional: the rollback at the end restores the seed).
+truncate lansia, relawan cascade;
 insert into relawan (id, nama) values ('00000000-0000-0000-0000-0000000000a1', 'Relawan Uji');
 
 create function pg_temp.lansia_row(extra jsonb default '{}') returns lansia language sql as $$
