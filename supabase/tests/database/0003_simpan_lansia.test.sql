@@ -32,6 +32,9 @@ select ok(
 
 -- ----------------------------------------------------------- fixtures
 truncate lansia, relawan cascade;
+-- setval survives ROLLBACK, so remember the sequence and put it back at the
+-- end; otherwise the next real insert could reuse a seeded kode.
+create temp table kode_seq_before as select last_value, is_called from lansia_kode_seq;
 select setval('lansia_kode_seq', 1, false);
 
 create function pg_temp.profil(extra jsonb default '{}') returns jsonb language sql as $$
@@ -154,5 +157,6 @@ select results_eq(
   'a failed update keeps the old contacts'
 );
 
+select setval('lansia_kode_seq', last_value, is_called) from kode_seq_before;
 select * from finish();
 rollback;
