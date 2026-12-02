@@ -144,6 +144,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"v_sebaran_rt": {
+                  Row: {
+                    "jumlah": number | null,"prioritas": string,"rt": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
