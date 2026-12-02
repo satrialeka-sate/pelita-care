@@ -71,6 +71,9 @@ const requiredDate = (label: string, today: string) => dateField(label, today, t
 const optionalDate = (label: string, today: string) =>
   dateField(label, today, false).transform((v) => v || null);
 
+/** PRD 7 no. 47: the date of a newly uploaded photo (required once there is a photo). */
+export const tanggalFotoSchema = (today: string) => requiredDate("Tanggal foto", today);
+
 /** Rule 8.12: phone numbers are stored as 08xx without spaces. */
 export function normalizePhone(raw: string): string {
   const digits = raw.replace(/[\s\-.()]/g, "");
