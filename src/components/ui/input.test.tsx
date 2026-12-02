@@ -88,6 +88,13 @@ describe("DateInput", () => {
     expect(screen.getByLabelText("Tanggal lahir")).toHaveAttribute("type", "date");
   });
 
+  it("hides the browser's own picker icon so only the design icon shows", () => {
+    render(<DateInput label="Tanggal lahir" />);
+    expect(screen.getByLabelText("Tanggal lahir").className).toContain(
+      "[&::-webkit-calendar-picker-indicator]:opacity-0",
+    );
+  });
+
   it("shows an error", () => {
     render(<DateInput label="Tanggal lahir" error="Tidak boleh di masa depan" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Tidak boleh di masa depan");
