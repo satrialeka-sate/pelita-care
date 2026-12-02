@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { formatJam, formatTanggal, initials, usiaLabel } from "./format";
+
+describe("formatTanggal (rule 8.12: '18 Nov 2026', Asia/Jakarta)", () => {
+  it.each([
+    ["2026-11-18", "18 Nov 2026"],
+    ["2026-08-05", "5 Agu 2026"],
+    ["2026-05-01", "1 Mei 2026"],
+    ["1948-03-14", "14 Mar 1948"],
+  ])("formats the date %s as %s", (input, expected) => {
+    expect(formatTanggal(input)).toBe(expected);
+  });
+
+  // corner case: a timestamp late on the 17th in UTC is already the 18th in
+  // Jakarta (UTC+7); showing the UTC day would be off by one.
+  it("uses the Jakarta calendar day for timestamps", () => {
+    expect(formatTanggal("2026-11-17T18:30:00Z")).toBe("18 Nov 2026");
+    expect(formatTanggal("2026-11-17T16:59:59Z")).toBe("17 Nov 2026");
+  });
+
+  it.each([null, undefined, ""])("shows a dash for empty values (%j)", (value) => {
+    expect(formatTanggal(value)).toBe("—");
+  });
+
+  it("shows a dash instead of 'Invalid Date' for garbage", () => {
+    expect(formatTanggal("bukan-tanggal")).toBe("—");
+  });
+});
+
+describe("formatJam (rule 8.12: '09.00')", () => {
+  it.each([
+    ["09:00:00", "09.00"],
+    ["13:05", "13.05"],
+    ["00:00:00", "00.00"],
+  ])("formats %s as %s", (input, expected) => {
+    expect(formatJam(input)).toBe(expected);
+  });
+
+  it("shows a dash for empty or malformed values", () => {
+    expect(formatJam(null)).toBe("—");
+    expect(formatJam("9")).toBe("—");
+  });
+});
+
+describe("usiaLabel", () => {
+  it("adds the short unit used on cards", () => {
+    expect(usiaLabel(78)).toBe("78 th");
+  });
+
+  it("shows a dash when usia is unknown", () => {
+    expect(usiaLabel(null)).toBe("—");
+  });
+});
+
+describe("initials (avatar)", () => {
+  it.each([
+    ["Siti Aminah", "SA"],
+    ["Sugiono", "SU"], // single name: first two letters (Figma 1.3)
+    ["kartini rahayu dewi", "KR"], // first two words, upper-cased
+    ["  Maryam   Nur ", "MN"],
+    ["A", "A"],
+    ["", "?"],
+  ])("%j -> %s", (name, expected) => {
+    expect(initials(name)).toBe(expected);
+  });
+});
