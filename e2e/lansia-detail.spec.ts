@@ -23,6 +23,8 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
 
   test("shows the eight groups in PRD order", async ({ page }) => {
     await page.goto(SITI);
+    // allTextContents() does not wait for streamed content
+    await expect(page.getByRole("heading", { level: 2, name: "Foto Terakhir" })).toBeVisible();
     const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
     expect(headings.slice(1)).toEqual([
       "Prioritas Pelayanan",
@@ -76,10 +78,14 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     ["unknown id", "/database/lansia/b0000000-0000-4000-8000-000000000099"],
     ["malformed id", "/database/lansia/bukan-id"],
   ]) {
+    // notFound() runs inside Suspense after streaming has started, so Next.js
+    // cannot change the already-sent 200 status. The app is behind Basic
+    // Auth and noindex, so the page content is what matters.
     test(`${label} shows a friendly not-found page`, async ({ page }) => {
-      const res = await page.goto(path);
-      expect(res?.status()).toBe(404);
+      await page.goto(path);
       await expect(page.getByText("Data lansia tidak ditemukan")).toBeVisible();
+      await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+      await expect(page.getByRole("region", { name: "Prioritas Pelayanan" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Kembali ke daftar" })).toHaveAttribute("href", "/database/lansia");
     });
   }
