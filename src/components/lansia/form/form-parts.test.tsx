@@ -59,7 +59,7 @@ describe("FormCard", () => {
       </FormCard>,
     );
     expect(screen.getByRole("group", { name: "Kontak Darurat 1" })).toHaveTextContent("Wajib diisi");
-    expect(screen.getByRole("heading", { level: 2, name: "Kontak Darurat 1" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Kontak Darurat 1" })).toBeInTheDocument();
   });
 
   it("is a plain card without a header", () => {

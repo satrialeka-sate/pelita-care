@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { describe, expect, it } from "vitest";
 import { emptyDraft, type LansiaDraft } from "@/lib/lansia-schema";
 import { STEPS, type StepProps } from "./steps";
@@ -24,7 +24,9 @@ function Harness({
   errors?: Record<string, string>;
 }) {
   const [draft, setDraft] = useState<LansiaDraft>({ ...emptyDraft(TODAY), ...initial });
-  latest = draft;
+  useEffect(() => {
+    latest = draft;
+  });
   const { Component } = STEPS[step - 1];
   const set: StepProps["set"] = (key, value) => setDraft((d) => ({ ...d, [key]: value }));
   return <Component draft={draft} errors={errors} set={set} today={TODAY} relawan={RELAWAN} />;
