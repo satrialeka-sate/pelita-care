@@ -160,6 +160,25 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(screen.getByLabelText("Nama Lengkap *")).toHaveFocus();
   });
 
+  it("keeps focus in the field being typed in after moving to a new step (#76)", async () => {
+    setup({ initialDraft: validDraft({ alamat: "" }) });
+    await next();
+    expect(screen.getByRole("heading", { level: 2 })).toHaveFocus();
+    const alamat = screen.getByLabelText("Alamat Lengkap *");
+    await userEvent.type(alamat, "Jl. Melati 5");
+    expect(alamat).toHaveFocus();
+    expect(alamat).toHaveValue("Jl. Melati 5");
+  });
+
+  it("keeps focus in the field being typed in after an error is shown (#76)", async () => {
+    setup();
+    await next();
+    const nama = screen.getByLabelText("Nama Lengkap *");
+    await userEvent.type(nama, "Siti Aminah");
+    expect(nama).toHaveFocus();
+    expect(nama).toHaveValue("Siti Aminah");
+  });
+
   it("clears a field's error once it is edited", async () => {
     setup();
     await next();

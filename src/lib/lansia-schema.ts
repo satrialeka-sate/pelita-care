@@ -1,6 +1,18 @@
 import { z } from "zod";
 import * as O from "./options";
-import type { Option } from "./options";
+import {
+  firstErrors,
+  isRealDate,
+  maxLength,
+  oneOf,
+  optionalOneOf,
+  optionalText,
+  PICK,
+  requiredText,
+  type ValueOf,
+} from "./schema-utils";
+
+export { firstErrors };
 
 // PRD 5.5 + 8: the same rules run in the form (per step, before "Lanjut") and
 // in the Server Action (whole form, before saving). Every field is
@@ -9,47 +21,7 @@ import type { Option } from "./options";
 
 export const STEP_COUNT = 8;
 
-const PICK = "Pilih dari daftar";
 const DATE_MIN = "1900-01-01";
-
-const maxLength = (max: number) => `Maksimal ${max} karakter`;
-
-type ValueOf<T extends readonly Option[]> = T[number]["value"];
-
-/** A required choice from an option list. */
-function oneOf<T extends readonly Option[]>(options: T, error: string) {
-  const values: readonly string[] = options.map((o) => o.value);
-  return z
-    .string()
-    .refine((v) => values.includes(v), error)
-    .transform((v) => v as ValueOf<T>);
-}
-
-/** An optional choice: "" means not chosen and is stored as null. */
-function optionalOneOf<T extends readonly Option[]>(options: T) {
-  const values: readonly string[] = options.map((o) => o.value);
-  return z
-    .string()
-    .refine((v) => v === "" || values.includes(v), PICK)
-    .transform((v) => (v === "" ? null : (v as ValueOf<T>)));
-}
-
-const requiredText = (error: string, max: number) =>
-  z.string().trim().min(1, error).max(max, maxLength(max));
-
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, maxLength(max))
-    .transform((v) => v || null);
-
-/** "YYYY-MM-DD" that exists on the calendar. */
-function isRealDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
 
 /** A date that is real, not before 1900 and not after today (Jakarta). */
 function dateField(label: string, today: string, required: boolean) {
@@ -307,14 +279,4 @@ export function emptyDraft(today: string): LansiaDraft {
     pemberi_persetujuan: "",
     tanggal_foto: "",
   };
-}
-
-/** One message per field, keyed by its dotted path ("kontak_1.no_hp"); root issues go to "form". */
-export function firstErrors(error: z.ZodError): Record<string, string> {
-  const errors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = issue.path.join(".") || "form";
-    errors[key] ??= issue.message;
-  }
-  return errors;
 }
