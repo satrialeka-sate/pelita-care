@@ -123,6 +123,16 @@ describe("JadwalForm (PRD 6.2, Figma 2.1)", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  it("keeps focus in the field being typed in after an error is shown (#76)", async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
+    expect(await screen.findByText("Pilih jam kunjungan")).toBeInTheDocument();
+    const catatan = screen.getByLabelText(/catatan untuk relawan/i);
+    await user.type(catatan, "Bawa tensimeter");
+    expect(catatan).toHaveFocus();
+    expect(catatan).toHaveValue("Bawa tensimeter");
+  });
+
   it("clears a field's error once it is changed", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
