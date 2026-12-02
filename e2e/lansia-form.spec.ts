@@ -1,0 +1,158 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Writes to the local seeded Supabase stack, so playwright.config runs this
+// file in its own project after the read-only specs (their counts stay
+// stable). Every lansia made here is named "E2E …" and deleted afterwards.
+
+const NAMA = "E2E Lansia Uji";
+
+async function deleteE2eRows() {
+  const url = process.env.E2E_SUPABASE_URL;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY;
+  if (!url?.startsWith("http://127.0.0.1") || !key) throw new Error("E2E must run against the local Supabase stack");
+  const res = await fetch(`${url}/rest/v1/lansia?nama_lengkap=like.E2E*`, {
+    method: "DELETE",
+    headers: { apikey: key },
+  });
+  expect(res.ok).toBe(true);
+}
+
+test.beforeAll(deleteE2eRows);
+test.afterAll(deleteE2eRows);
+
+const lanjut = (page: Page) => page.getByRole("button", { name: "Lanjut" }).click();
+const stepTitle = (page: Page, title: string) =>
+  expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
+
+async function fillRequiredSteps(page: Page) {
+  await stepTitle(page, "Identitas & Status");
+  await page.getByLabel("Nama Lengkap *").fill(NAMA);
+  await page.getByLabel("Nama Panggilan").fill("Mbah Uji");
+  await page.getByRole("button", { name: "Perempuan" }).click();
+  await page.getByLabel("Tanggal Lahir *").fill("1948-03-14");
+  await expect(page.getByLabel("Usia")).toHaveValue(/^\d+ tahun$/);
+  await lanjut(page);
+
+  await stepTitle(page, "Alamat & Tempat Tinggal");
+  await page.getByLabel("Alamat Lengkap *").fill("Jl. Uji Coba No. 1");
+  await page.getByLabel("RT *").selectOption("05");
+  await page.getByRole("radio", { name: /Tinggal sendiri/ }).check();
+  await lanjut(page);
+
+  await stepTitle(page, "Kontak Darurat");
+  const k1 = page.getByRole("group", { name: "Kontak Darurat 1" });
+  await k1.getByLabel("Nama Kontak").fill("Kontak Uji");
+  await k1.getByLabel("Hubungan dengan Lansia").selectOption("Anak");
+  await k1.getByLabel("No. HP").fill("+62 800 1111 0001");
+  await lanjut(page);
+
+  await stepTitle(page, "Kesehatan");
+  await page.getByRole("radio", { name: /Berat/ }).check();
+  await lanjut(page);
+
+  await stepTitle(page, "Kebutuhan");
+  await page.getByRole("checkbox", { name: "Kebutuhan pangan" }).check();
+  await page.getByLabel("Keterangan").fill("Makan siang");
+  await lanjut(page);
+
+  await stepTitle(page, "Ekonomi & Bantuan");
+  await lanjut(page);
+
+  await stepTitle(page, "Prioritas & Pendampingan");
+  // PRD 8.5: the suggestion (condition severe -> P1) is preselected.
+  await expect(page.getByRole("radio", { name: /P1 · Sangat Tinggi/ })).toBeChecked();
+  await page.getByLabel("Alasan Prioritas *").fill("Kondisi berat dan tinggal sendiri");
+  await lanjut(page);
+
+  await stepTitle(page, "Foto & Persetujuan");
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
+  test("opens from the list on step 1 without a step counter or kode", async ({ page }) => {
+    await page.goto("/database/lansia");
+    await page.getByRole("link", { name: /Tambah Lansia/ }).click();
+    await expect(page).toHaveURL("/database/lansia/baru");
+    await expect(page.getByRole("heading", { level: 1, name: "Tambah Data Lansia" })).toBeVisible();
+    await stepTitle(page, "Identitas & Status");
+    await expect(page.getByRole("progressbar", { name: "Progres pengisian" })).toHaveAttribute("aria-valuenow", "1");
+    await expect(page.locator("body")).not.toContainText(/Langkah \d dari 8/);
+    await expect(page.locator("body")).not.toContainText("PC-RW03");
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
+  });
+
+  test("checks each step before moving on", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await lanjut(page);
+    await expect(page.getByText("Nama lengkap minimal 2 huruf")).toBeVisible();
+    await expect(page.getByText("Pilih jenis kelamin")).toBeVisible();
+    await stepTitle(page, "Identitas & Status");
+  });
+
+  test("keeps the draft after a reload (sessionStorage)", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await page.getByLabel("Nama Lengkap *").fill("E2E Draf");
+    await page.reload();
+    await expect(page.getByLabel("Nama Lengkap *")).toHaveValue("E2E Draf");
+  });
+
+  test("adds a lansia in 8 steps; it gets a kode and shows up in the list", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await fillRequiredSteps(page);
+
+    // Consent is required to save (rule 8.10).
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+    await expect(page.getByText("Data hanya boleh disimpan bila lansia atau wali setuju didata")).toBeVisible();
+
+    const ringkasan = page.getByRole("region", { name: "Ringkasan sebelum disimpan" });
+    await expect(ringkasan).toContainText(`${NAMA} (Mbah Uji)`);
+    await expect(ringkasan).toContainText("05 / 03");
+
+    await page.getByRole("checkbox", { name: "Setuju didata oleh Pelita Care" }).check();
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+
+    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { level: 2, name: NAMA })).toBeVisible();
+    await expect(page.getByText(/PC-RW03-\d{4} · didata/)).toBeVisible();
+    // Phone typed as +62 is stored as 08xx (rule 8.12) and shown masked.
+    await expect(page.getByText("0800 •••• 0001")).toBeVisible();
+
+    await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
+    await expect(page.getByRole("main").getByRole("heading", { level: 2, name: NAMA })).toBeVisible();
+  });
+
+  test("the saved draft is gone, so a new add starts empty", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await stepTitle(page, "Identitas & Status");
+    await expect(page.getByLabel("Nama Lengkap *")).toHaveValue("");
+  });
+
+  test("edits the lansia; the change shows on the detail page", async ({ page }) => {
+    await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
+    await page.getByRole("link", { name: new RegExp(NAMA) }).click();
+    await page.getByRole("link", { name: "Perbarui Data" }).click();
+    await expect(page).toHaveURL(/\/ubah$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Ubah Data Lansia" })).toBeVisible();
+    await expect(page.getByLabel("Nama Lengkap *")).toHaveValue(NAMA);
+
+    await page.getByLabel("Nama Panggilan").fill("Nenek Uji");
+    for (let i = 0; i < 7; i++) await lanjut(page);
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+
+    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
+    await expect(page.getByText("Nenek Uji")).toBeVisible();
+  });
+
+  test("editing an unknown id shows the not-found page", async ({ page }) => {
+    await page.goto("/database/lansia/b0000000-0000-4000-8000-000000000099/ubah");
+    await expect(page.getByText("Data lansia tidak ditemukan")).toBeVisible();
+  });
+
+  test("nothing overflows at 390px with a filled form", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await fillRequiredSteps(page);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});

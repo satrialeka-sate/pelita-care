@@ -50,7 +50,11 @@ export default defineConfig({
     viewport: { width: 390, height: 844 },
     httpCredentials: { username: E2E_USER, password: E2E_PASSWORD },
   },
-  projects: [{ name: "mobile-chromium" }],
+  projects: [
+    // Read-only specs assert seed counts, so they must not race with writes.
+    { name: "mobile-chromium", testIgnore: /lansia-form\.spec\.ts/ },
+    { name: "mobile-chromium-writes", testMatch: /lansia-form\.spec\.ts/, dependencies: ["mobile-chromium"] },
+  ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}/brand/logo-pelita.png`,
