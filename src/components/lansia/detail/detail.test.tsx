@@ -1,0 +1,140 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { lansiaDetail } from "@/test/fixtures";
+import { DetailSectionCard } from "./detail-section-card";
+import { NoteCard } from "./note-card";
+import { PhotoCard } from "./photo-card";
+import { PriorityCard } from "./priority-card";
+import { ProfileCard } from "./profile-card";
+
+describe("DetailSectionCard", () => {
+  const section = {
+    id: "kontak" as const,
+    title: "Kontak Darurat",
+    subtitle: "Belum semua diverifikasi",
+    rows: [
+      { label: "Kontak 1", value: "Agus" },
+      { label: "No. HP kontak 1", value: "0800 •••• 0001", locked: true as const, verified: true },
+      { label: "No. HP kontak 2", value: "0800 •••• 0002", locked: true as const, verified: false },
+      { label: "Tingkat Kondisi", value: "Berat", tone: "danger" as const },
+    ],
+  };
+
+  it("renders a titled group with a label-value list", () => {
+    render(<DetailSectionCard section={section} />);
+    const region = screen.getByRole("region", { name: "Kontak Darurat" });
+    expect(within(region).getByText("Belum semua diverifikasi")).toBeInTheDocument();
+    const terms = within(region).getAllByRole("term").map((t) => t.textContent);
+    expect(terms).toEqual(["Kontak 1", "No. HP kontak 1", "No. HP kontak 2", "Tingkat Kondisi"]);
+  });
+
+  it("marks masked values with a lock and verified phones with a check", () => {
+    render(<DetailSectionCard section={section} />);
+    expect(screen.getAllByLabelText("Disamarkan")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Terverifikasi")).toHaveLength(1);
+  });
+
+  it("shows danger values in red", () => {
+    render(<DetailSectionCard section={section} />);
+    expect(screen.getByText("Berat").className).toContain("text-danger");
+  });
+
+  it("puts a lock on the heading of a restricted group", () => {
+    render(<DetailSectionCard section={{ ...section, id: "ekonomi", title: "Ekonomi & Bantuan", locked: true }} />);
+    const region = screen.getByRole("region", { name: "Ekonomi & Bantuan" });
+    expect(within(region).getByLabelText("Data sensitif")).toBeInTheDocument();
+  });
+});
+
+describe("ProfileCard", () => {
+  it("shows identity, priority, status, kode and date, and the three tiles", () => {
+    render(<ProfileCard lansia={lansiaDetail()} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeInTheDocument();
+    expect(screen.getByText("Panggilan: Mbah Siti")).toBeInTheDocument();
+    expect(screen.getByText("P1 · Sangat Tinggi")).toBeInTheDocument();
+    expect(screen.getByText("Aktif")).toBeInTheDocument();
+    expect(screen.getByText("PC-RW03-0001 · didata 3 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText("81 th").nextSibling).toHaveTextContent("Usia");
+    expect(screen.getByText("Perempuan")).toBeInTheDocument();
+    expect(screen.getByText("01/03")).toBeInTheDocument();
+  });
+
+  it("calls emergency contact 1 and links scheduling with the lansia preselected", () => {
+    render(<ProfileCard lansia={lansiaDetail()} />);
+    expect(screen.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
+    expect(screen.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
+      "href",
+      "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001",
+    );
+  });
+
+  // corner case: no contact saved -> no dead tel: link
+  it("disables the call button when there is no emergency contact", () => {
+    render(<ProfileCard lansia={lansiaDetail({ kontak: [] })} />);
+    expect(screen.queryByRole("link", { name: "Telepon Kontak Darurat" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Telepon Kontak Darurat" })).toBeDisabled();
+  });
+
+  it("calls contact 1 even if contacts arrive out of order", () => {
+    const base = lansiaDetail();
+    render(<ProfileCard lansia={{ ...base, kontak: [...base.kontak].reverse() }} />);
+    expect(screen.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
+  });
+
+  it("omits the nickname line when there is none and shows non-active status", () => {
+    render(<ProfileCard lansia={lansiaDetail({ nama_panggilan: null, status: "pindah", usia: null })} />);
+    expect(screen.queryByText(/Panggilan:/)).not.toBeInTheDocument();
+    expect(screen.getByText("Pindah")).toBeInTheDocument();
+    expect(screen.getByText("—").nextSibling).toHaveTextContent("Usia");
+  });
+});
+
+describe("PriorityCard", () => {
+  it("shows priority, reason, PIC and last visit", () => {
+    render(<PriorityCard lansia={lansiaDetail()} />);
+    const region = screen.getByRole("region", { name: "Prioritas Pelayanan" });
+    expect(within(region).getByText("Tinggal sendiri, terbaring, kondisi berat")).toBeInTheDocument();
+    expect(within(region).getByText("Rina Kartika")).toBeInTheDocument();
+    expect(within(region).getByText("12 Nov 2026")).toBeInTheDocument();
+  });
+
+  it("has a pink background only for P1 (PRD 5.4)", () => {
+    const { rerender } = render(<PriorityCard lansia={lansiaDetail()} />);
+    expect(screen.getByRole("region").className).toContain("bg-p1-bg");
+    rerender(<PriorityCard lansia={lansiaDetail({ prioritas: "P3" })} />);
+    expect(screen.getByRole("region").className).not.toContain("bg-p1-bg");
+  });
+
+  it("shows dashes when no PIC or visit yet", () => {
+    render(<PriorityCard lansia={lansiaDetail({ picNama: null, tanggal_kunjungan_terakhir: null })} />);
+    expect(screen.getAllByText("—")).toHaveLength(2);
+  });
+});
+
+describe("NoteCard (Catatan Terbatas)", () => {
+  it("shows the restricted note with a lock", () => {
+    render(<NoteCard note="Anak tinggal di luar kota" />);
+    const region = screen.getByRole("region", { name: "Catatan Terbatas" });
+    expect(within(region).getByText("Anak tinggal di luar kota")).toBeInTheDocument();
+    expect(within(region).getByLabelText("Data sensitif")).toBeInTheDocument();
+  });
+
+  it("says when there is no note", () => {
+    render(<NoteCard note={null} />);
+    expect(screen.getByText("Tidak ada catatan")).toBeInTheDocument();
+  });
+});
+
+describe("PhotoCard", () => {
+  it("shows the signed photo and its date", () => {
+    render(<PhotoCard url="https://x/signed" tanggal="2026-11-03" nama="Siti Aminah" />);
+    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/signed");
+    expect(screen.getByText("Tanggal foto: 3 Nov 2026")).toBeInTheDocument();
+  });
+
+  it("says there is no photo yet (photo is optional, rule 8.10)", () => {
+    render(<PhotoCard url={null} tanggal={null} nama="Siti Aminah" />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("Belum ada foto")).toBeInTheDocument();
+  });
+});
