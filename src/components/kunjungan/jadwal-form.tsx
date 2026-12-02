@@ -50,14 +50,18 @@ export function JadwalForm({ today, relawan, initialLansia, action, cari }: Jadw
   const [focus, setFocus] = useState<"error" | "search" | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // A focus request is used once, then cleared, so typing never moves focus (#76).
   useEffect(() => {
+    if (!focus) return;
     if (focus === "search") document.getElementById(searchId)?.focus();
     if (focus === "error") {
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       const target = invalid?.matches("input, select, textarea") ? invalid : invalid?.querySelector<HTMLElement>("input, button");
       target?.focus();
     }
-  }, [focus, errors, searchId]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request, cleared after use
+    setFocus(null);
+  }, [focus, searchId]);
 
   const set = <K extends keyof JadwalDraft>(key: K, value: JadwalDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
