@@ -1,0 +1,37 @@
+// Display formats from PRD 8.12. Intl's id-ID locale already produces
+// "18 Nov 2026" ("Agu", "Mei", …), so no date library is needed.
+
+const DASH = "—";
+
+const tanggalFormat = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Jakarta",
+});
+
+/** "18 Nov 2026" for a date ("2026-11-18") or timestamp, in Jakarta time. */
+export function formatTanggal(value: string | null | undefined): string {
+  if (!value) return DASH;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? DASH : tanggalFormat.format(date);
+}
+
+/** "09.00" for a Postgres time ("09:00:00"). */
+export function formatJam(value: string | null): string {
+  const match = value ? /^(\d{2}):(\d{2})/.exec(value) : null;
+  return match ? `${match[1]}.${match[2]}` : DASH;
+}
+
+/** "78 th" on cards. */
+export function usiaLabel(usia: number | null): string {
+  return usia === null ? DASH : `${usia} th`;
+}
+
+/** Two-letter avatar: first letters of the first two words, or the first two letters of a single name. */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const letters = words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0];
+  return letters.toUpperCase();
+}
