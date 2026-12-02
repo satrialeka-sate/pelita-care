@@ -42,3 +42,17 @@ const isoDateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta
 export function todayJakarta(now: Date = new Date()): string {
   return isoDateFormat.format(now);
 }
+
+/**
+ * Rule 8.2: full years from a "YYYY-MM-DD" birth date to `today`. Null while
+ * the date is empty, malformed or in the future (the form shows nothing yet).
+ */
+export function hitungUsia(lahir: string, today: string): number | null {
+  const pattern = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const birth = pattern.exec(lahir);
+  const now = pattern.exec(today);
+  if (!birth || !now || lahir > today) return null;
+  const years = Number(now[1]) - Number(birth[1]);
+  const birthdayReached = `${now[2]}${now[3]}` >= `${birth[2]}${birth[3]}`;
+  return birthdayReached ? years : years - 1;
+}
