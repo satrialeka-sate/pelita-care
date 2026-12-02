@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import { headersConfig } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  headers: headersConfig,
   turbopack: {
     rules: {
       "*.css": {
