@@ -28,8 +28,13 @@ export function activeTab(pathname: string): TabId {
   return "beranda";
 }
 
+/** Reads the current route. Wrap in <Suspense> on dynamic routes. */
 export function BottomNav() {
-  const current = activeTab(usePathname());
+  return <BottomNavView current={activeTab(usePathname())} />;
+}
+
+/** The nav itself; `current: null` marks no tab (Suspense fallback). */
+export function BottomNavView({ current }: { current: TabId | null }) {
   return (
     <nav
       aria-label="Navigasi utama"

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { activeTab, BottomNav } from "./bottom-nav";
+import { activeTab, BottomNav, BottomNavView } from "./bottom-nav";
 
 // Stub the Next.js router hook so the nav is tested in isolation.
 const pathname = vi.hoisted(() => ({ current: "/" }));
@@ -60,5 +60,18 @@ describe("BottomNav", () => {
     for (const link of screen.getAllByRole("link")) {
       expect(link.className).toContain("min-h-14");
     }
+  });
+});
+
+describe("BottomNavView (Suspense fallback while the path is unknown)", () => {
+  it("renders the same four tabs with none marked active", () => {
+    render(<BottomNavView current={null} />);
+    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+  });
+
+  it("marks the tab it is given", () => {
+    render(<BottomNavView current="lansia" />);
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent("Lansia");
   });
 });
