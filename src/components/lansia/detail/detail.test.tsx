@@ -28,9 +28,10 @@ describe("DetailSectionCard", () => {
     expect(terms).toEqual(["Kontak 1", "No. HP kontak 1", "No. HP kontak 2", "Tingkat Kondisi"]);
   });
 
-  it("marks masked values with a lock and verified phones with a check", () => {
+  // Figma 1.5: a verified phone shows the green check in place of the lock.
+  it("marks masked values with a lock, or a check when the phone is verified", () => {
     render(<DetailSectionCard section={section} />);
-    expect(screen.getAllByLabelText("Disamarkan")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Disamarkan")).toHaveLength(1);
     expect(screen.getAllByLabelText("Terverifikasi")).toHaveLength(1);
   });
 
