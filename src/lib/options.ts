@@ -2,13 +2,13 @@
 // Daftar bertanda "usulan" belum dikonfirmasi klien: disimpan sebagai text
 // tanpa CHECK di database, jadi cukup ubah di sini.
 
-export type Option = { readonly value: string; readonly label: string };
+export type Option = { readonly value: string; readonly label: string; readonly description?: string };
 
 export const PRIORITAS = [
-  { value: "P1", label: "Sangat Tinggi" },
-  { value: "P2", label: "Tinggi" },
-  { value: "P3", label: "Sedang" },
-  { value: "P4", label: "Pantau Rutin" },
+  { value: "P1", label: "Sangat Tinggi", description: "Kondisi berat atau tanpa dukungan. Segera ditindaklanjuti." },
+  { value: "P2", label: "Tinggi", description: "Kondisi sedang, dukungan terbatas." },
+  { value: "P3", label: "Sedang", description: "Relatif stabil, ada kebutuhan berkala." },
+  { value: "P4", label: "Pantau Rutin", description: "Mandiri, dukungan keluarga memadai." },
 ] as const;
 
 export type Prioritas = (typeof PRIORITAS)[number]["value"];
@@ -33,9 +33,9 @@ export const JENIS_KELAMIN = [
 ] as const satisfies readonly Option[];
 
 export const TINGKAT_KONDISI = [
-  { value: "ringan", label: "Ringan" },
-  { value: "sedang", label: "Sedang" },
-  { value: "berat", label: "Berat" },
+  { value: "ringan", label: "Ringan", description: "Mandiri, keluhan ringan." },
+  { value: "sedang", label: "Sedang", description: "Perlu pendampingan sebagian." },
+  { value: "berat", label: "Berat", description: "Butuh bantuan rutin." },
 ] as const satisfies readonly Option[];
 
 export const RT = (["01", "02", "03", "04", "05", "06", "07", "08"] as const).map((rt) => ({
@@ -46,10 +46,10 @@ export const RT = (["01", "02", "03", "04", "05", "06", "07", "08"] as const).ma
 // ---- text di database ----
 
 export const STATUS_TINGGAL = [
-  { value: "sendiri", label: "Tinggal sendiri" },
-  { value: "pasangan_lansia", label: "Bersama pasangan lansia" },
-  { value: "keluarga", label: "Bersama keluarga" },
-  { value: "lainnya", label: "Lainnya" },
+  { value: "sendiri", label: "Tinggal sendiri", description: "Tidak ada keluarga serumah." },
+  { value: "pasangan_lansia", label: "Bersama pasangan lansia", description: "Berdua dengan pasangan lansia." },
+  { value: "keluarga", label: "Bersama keluarga", description: "Dengan anak, cucu, atau kerabat." },
+  { value: "lainnya", label: "Lainnya", description: "Misalnya dengan pendamping." },
 ] as const satisfies readonly Option[];
 
 /** Usulan: daftar faskes belum diberikan klien. */
@@ -118,9 +118,9 @@ export const PENANGGUNG_BIAYA = [
 ] as const satisfies readonly Option[];
 
 export const KONDISI_EKONOMI = [
-  { value: "cukup", label: "Cukup" },
-  { value: "rentan", label: "Rentan" },
-  { value: "kurang_mampu", label: "Kurang mampu" },
+  { value: "cukup", label: "Cukup", description: "Kebutuhan dasar terpenuhi." },
+  { value: "rentan", label: "Rentan", description: "Kadang kekurangan." },
+  { value: "kurang_mampu", label: "Kurang mampu", description: "Kebutuhan dasar sering tidak terpenuhi." },
 ] as const satisfies readonly Option[];
 
 /** Saran untuk isian bebas (PRD 7 no. 40); nilai lain tetap boleh. */
@@ -131,6 +131,17 @@ export const STATUS_BANSOS = [
   { value: "belum menerima", label: "Belum menerima" },
   { value: "sedang diajukan", label: "Sedang diajukan" },
 ] as const satisfies readonly Option[];
+
+/** Usulan (Figma 1.6 langkah 3); kolom bebas, jadi nilai = label. */
+export const HUBUNGAN_KONTAK = [
+  "Anak",
+  "Cucu",
+  "Menantu",
+  "Pasangan",
+  "Saudara",
+  "Tetangga / Ketua RT",
+  "Lainnya",
+].map((v) => ({ value: v, label: v })) satisfies readonly Option[];
 
 export const PEMBERI_PERSETUJUAN = [
   { value: "lansia_sendiri", label: "Lansia sendiri" },

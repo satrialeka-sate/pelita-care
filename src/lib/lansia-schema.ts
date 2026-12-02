@@ -245,6 +245,13 @@ export function stepSchema(step: number, today: string) {
   return step === 5 ? z.object(needShape).superRefine(checkNeeds) : z.object(shapes(today)[step - 1]);
 }
 
+/** Step (1-8) holding a field, from an error key such as "kontak_1.no_hp"; unknown keys go to the last step. */
+export function stepOfField(key: string): number {
+  const field = key.split(".")[0];
+  const index = shapes("").findIndex((shape) => field in shape);
+  return index === -1 ? STEP_COUNT : index + 1;
+}
+
 /** What the form holds while it is being filled in. */
 export type LansiaDraft = z.input<ReturnType<typeof lansiaSchema>>;
 /** Clean values ready for the database. */

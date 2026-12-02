@@ -38,7 +38,13 @@ describe("draftFromDetail (edit form starts from the stored profile)", () => {
     }
   });
 
-  it("round-trips: an unchanged stored profile passes validation", () => {
-    expect(lansiaSchema("2026-12-02").safeParse(draftFromDetail(lansiaDetail())).success).toBe(true);
+  it("round-trips: an unchanged complete profile passes validation", () => {
+    const detail = lansiaDetail({ ket_pendampingan: "Antar kontrol ke Puskesmas" });
+    expect(lansiaSchema("2026-12-02").safeParse(draftFromDetail(detail)).success).toBe(true);
+  });
+
+  it("asks for what older records are missing (a checked need without a note)", () => {
+    const result = lansiaSchema("2026-12-02").safeParse(draftFromDetail(lansiaDetail()));
+    expect(result.error?.issues.map((i) => i.path.join("."))).toEqual(["ket_pendampingan"]);
   });
 });
