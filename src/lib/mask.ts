@@ -15,8 +15,10 @@ export function maskNik(nik: string | null): string | null {
   return keepEnds(nik.replace(/\D/g, ""), `${HIDDEN} ${HIDDEN}`);
 }
 
-/** "0813 •••• 2210" */
+/** "0813 •••• 2210". A non-null number always yields a string. */
+export function maskPhone(phone: string): string;
+export function maskPhone(phone: string | null): string | null;
 export function maskPhone(phone: string | null): string | null {
-  if (!phone) return null;
+  if (phone === null) return null;
   return keepEnds(phone.replace(/\D/g, ""), HIDDEN);
 }

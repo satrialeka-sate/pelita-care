@@ -39,6 +39,11 @@ describe("maskPhone", () => {
     expect(maskPhone(null)).toBeNull();
   });
 
+  // type contract: a string in always gives a string out
+  it("hides an empty string instead of returning null", () => {
+    expect(maskPhone("")).toBe("••••");
+  });
+
   it.each(["0812345", "0812"])("hides a number shorter than 8 digits entirely (%s)", (value) => {
     expect(maskPhone(value)).toBe("••••");
   });
