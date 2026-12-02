@@ -24,6 +24,13 @@ const lanjut = (page: Page) => page.getByRole("button", { name: "Lanjut" }).clic
 const stepTitle = (page: Page, title: string) =>
   expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
 
+/** After Simpan Data: the Data Tersimpan screen, then on to the profile. */
+async function openProfile(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: "Data lansia tersimpan" })).toBeVisible();
+  await page.getByRole("link", { name: "Lihat Profil Lansia" }).click();
+  await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
+}
+
 async function fillRequiredSteps(page: Page) {
   await stepTitle(page, "Identitas & Status");
   await page.getByLabel("Nama Lengkap *").fill(NAMA);
@@ -112,7 +119,13 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await page.getByRole("checkbox", { name: "Setuju didata oleh Pelita Care" }).check();
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
-    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
+    // PRD 5.6: Data Tersimpan, with the P1 reminder to visit within 1-2 days.
+    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}\/tersimpan$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Data lansia tersimpan" })).toBeVisible();
+    await expect(page.getByText("Data Mbah Uji sudah masuk.")).toBeVisible();
+    await expect(page.getByRole("note")).toContainText("Jadwalkan kunjungan dalam 1–2 hari.");
+    await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
+    await openProfile(page);
     await expect(page.getByRole("heading", { level: 2, name: NAMA })).toBeVisible();
     await expect(page.getByText(/PC-RW03-\d{4} · didata/)).toBeVisible();
     // Phone typed as +62 is stored as 08xx (rule 8.12) and shown masked.
@@ -140,7 +153,7 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     for (let i = 0; i < 7; i++) await lanjut(page);
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
-    await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
+    await openProfile(page);
     await expect(page.getByText("Panggilan: Nenek Uji")).toBeVisible();
   });
 
@@ -165,6 +178,7 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(page.getByRole("img", { name: "Pratinjau foto" })).toBeVisible();
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
+    await openProfile(page);
     await expect(page).toHaveURL(detailUrl);
     const foto = page.getByRole("img", { name: `Foto ${NAMA}` });
     await expect(foto).toBeVisible();
@@ -175,8 +189,14 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     for (let i = 0; i < 7; i++) await lanjut(page);
     await page.getByRole("checkbox", { name: "Setuju difoto" }).uncheck();
     await page.getByRole("button", { name: "Simpan Data" }).click();
+    await openProfile(page);
     await expect(page).toHaveURL(detailUrl);
     await expect(page.getByText("Belum ada foto")).toBeVisible();
+  });
+
+  test("Data Tersimpan for an unknown id shows the not-found page", async ({ page }) => {
+    await page.goto("/database/lansia/b0000000-0000-4000-8000-000000000099/tersimpan");
+    await expect(page.getByText("Data lansia tidak ditemukan")).toBeVisible();
   });
 
   test("editing an unknown id shows the not-found page", async ({ page }) => {

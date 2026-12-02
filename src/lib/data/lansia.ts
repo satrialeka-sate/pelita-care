@@ -101,3 +101,20 @@ export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail 
 
   return { ...profile.data, kontak: kontak.data ?? [], picNama };
 }
+
+export type LansiaRingkasRow = Pick<
+  LansiaView,
+  "id" | "nama_lengkap" | "nama_panggilan" | "rt" | "rw" | "prioritas"
+>;
+
+/** The few fields the Data Tersimpan screen shows (PRD 5.6), or null if not found. */
+export async function getLansiaRingkas(db: Db, id: string): Promise<LansiaRingkasRow | null> {
+  if (!isUuid(id)) return null;
+  const { data, error } = await db
+    .from("lansia")
+    .select("id, nama_lengkap, nama_panggilan, rt, rw, prioritas")
+    .eq("id", id)
+    .maybeSingle();
+  failIf(error, "Data lansia tidak dapat dimuat.");
+  return data as LansiaRingkasRow | null;
+}

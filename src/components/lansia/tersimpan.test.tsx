@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { DataTersimpan, type LansiaRingkas } from "./tersimpan";
+
+const ID = "b0000000-0000-4000-8000-000000000001";
+const siti: LansiaRingkas = {
+  id: ID,
+  nama_lengkap: "Siti Aminah",
+  nama_panggilan: "Mbah Siti",
+  rt: "05",
+  rw: "03",
+  prioritas: "P1",
+};
+
+describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
+  it("confirms the save using the nickname", () => {
+    render(<DataTersimpan lansia={siti} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Data lansia tersimpan" })).toBeInTheDocument();
+    expect(screen.getByText("Data Mbah Siti sudah masuk.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Data lansia tersimpan");
+  });
+
+  it("falls back to the full name without a nickname", () => {
+    render(<DataTersimpan lansia={{ ...siti, nama_panggilan: null }} />);
+    expect(screen.getByText("Data Siti Aminah sudah masuk.")).toBeInTheDocument();
+  });
+
+  it("shows a summary card: initials, name, RT/RW and priority badge", () => {
+    render(<DataTersimpan lansia={siti} />);
+    const card = screen.getByRole("region", { name: "Siti Aminah" });
+    expect(card).toHaveTextContent("SA");
+    expect(card).toHaveTextContent("RT 05 · RW 03");
+    expect(card).toHaveTextContent("P1 · Sangat Tinggi");
+  });
+
+  it("asks for a visit within 1-2 days for P1", () => {
+    render(<DataTersimpan lansia={siti} />);
+    expect(screen.getByRole("note")).toHaveTextContent("Langkah berikutnyaJadwalkan kunjungan dalam 1–2 hari.");
+  });
+
+  it.each(["P2", "P3", "P4"])("has no next-step box for %s", (prioritas) => {
+    render(<DataTersimpan lansia={{ ...siti, prioritas }} />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("offers the three follow-up actions", () => {
+    render(<DataTersimpan lansia={siti} />);
+    expect(screen.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
+      "href",
+      `/kunjungan/baru?lansia=${ID}`,
+    );
+    expect(screen.getByRole("link", { name: "Lihat Profil Lansia" })).toHaveAttribute("href", `/database/lansia/${ID}`);
+    expect(screen.getByRole("link", { name: "Kembali ke Daftar" })).toHaveAttribute("href", "/database/lansia");
+  });
+});

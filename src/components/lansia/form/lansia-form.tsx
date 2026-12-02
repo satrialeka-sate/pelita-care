@@ -131,7 +131,7 @@ export function LansiaForm({
           return;
         }
         clearDraft(sessionStorage, storageKey);
-        router.push(`/database/lansia/${result.id}`);
+        router.push(`/database/lansia/${result.id}/tersimpan`);
         return;
       }
       showErrors(result.errors, stepOfField(Object.keys(result.errors)[0]));

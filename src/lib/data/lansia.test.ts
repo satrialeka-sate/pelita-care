@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { DataError } from "./errors";
-import { countActiveByPrioritas, getLansiaDetail, getLansiaList } from "./lansia";
+import { countActiveByPrioritas, getLansiaDetail, getLansiaList, getLansiaRingkas } from "./lansia";
 
 const row = { id: "b1", kode: "PC-RW03-0001", nama_lengkap: "Siti Aminah", prioritas: "P1" };
 
@@ -149,5 +149,30 @@ describe("getLansiaDetail (PRD 5.4)", () => {
   ])("throws a DataError when the %s query fails", async (_, results) => {
     const { db } = fakeSupabase(...results);
     await expect(getLansiaDetail(db, id)).rejects.toThrow("Detail lansia tidak dapat dimuat.");
+  });
+});
+
+describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
+  const ID = "b0000000-0000-4000-8000-000000000001";
+
+  it("reads only the summary columns of one lansia", async () => {
+    const row = { id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1" };
+    const { db, queries, callsOf } = fakeSupabase({ data: row });
+    await expect(getLansiaRingkas(db, ID)).resolves.toEqual(row);
+    expect(queries[0].table).toBe("lansia");
+    expect(callsOf(0, "select")[0][0]).toBe("id, nama_lengkap, nama_panggilan, rt, rw, prioritas");
+    expect(callsOf(0, "eq")).toEqual([["id", ID]]);
+  });
+
+  it("returns null for an unknown or malformed id", async () => {
+    await expect(getLansiaRingkas(fakeSupabase({ data: null }).db, ID)).resolves.toBeNull();
+    const { db, queries } = fakeSupabase();
+    await expect(getLansiaRingkas(db, "bukan-id")).resolves.toBeNull();
+    expect(queries).toHaveLength(0);
+  });
+
+  it("throws a generic DataError", async () => {
+    const { db } = fakeSupabase({ error: { code: "57014", message: "x" } });
+    await expect(getLansiaRingkas(db, ID)).rejects.toBeInstanceOf(DataError);
   });
 });
