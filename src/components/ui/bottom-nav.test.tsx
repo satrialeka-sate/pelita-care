@@ -9,8 +9,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 describe("activeTab", () => {
   it.each([
     ["/", "beranda"],
-    ["/database", "beranda"],
-    ["/database/infografik", "beranda"],
+    // Module 1 screens keep the Lansia tab lit (Figma 1.2 Database & Mapping)
+    ["/database", "lansia"],
+    ["/database/infografik", "lansia"],
     ["/database/lansia", "lansia"],
     ["/database/lansia/abc-123", "lansia"],
     ["/database/panduan", "panduan"],
@@ -22,7 +23,8 @@ describe("activeTab", () => {
 
   it("does not treat look-alike prefixes as a match (corner case)", () => {
     expect(activeTab("/kunjungan-lama")).toBe("beranda");
-    expect(activeTab("/database/lansiaku")).toBe("beranda");
+    expect(activeTab("/databases")).toBe("beranda");
+    expect(activeTab("/database/panduanku")).toBe("lansia");
   });
 });
 
