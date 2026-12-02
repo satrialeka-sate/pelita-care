@@ -147,3 +147,35 @@ export const PEMBERI_PERSETUJUAN = [
   { value: "lansia_sendiri", label: "Lansia sendiri" },
   { value: "wali", label: "Wali" },
 ] as const satisfies readonly Option[];
+
+// ------------------------------------------------ Modul 2 · Kunjungan (PRD 6)
+
+export const JENIS_KUNJUNGAN = [
+  { value: "rutin", label: "Kunjungan rutin" },
+  { value: "tindak_lanjut", label: "Tindak lanjut" },
+  { value: "antar_berobat", label: "Antar berobat" },
+  { value: "darurat", label: "Darurat" },
+] as const satisfies readonly Option[];
+
+/** Rencana kegiatan (6.2) and kegiatan yang dilakukan (6.4) share this list. */
+export const KEGIATAN_KUNJUNGAN = [
+  { value: "ngobrol", label: "Berkunjung & ngobrol" },
+  { value: "cek_kesehatan", label: "Menanyakan kondisi kesehatan" },
+  { value: "ingatkan_berobat", label: "Mengingatkan jadwal berobat" },
+  { value: "bantu_kebutuhan", label: "Membantu kebutuhan kecil sehari-hari" },
+  { value: "hubungi_keluarga", label: "Menghubungi keluarga bila perlu" },
+] as const satisfies readonly Option[];
+
+/** Stored only; reminders are not sent in this phase. */
+export const PENGINGAT = [
+  { value: "h_1", label: "1 hari sebelum" },
+  { value: "j_2", label: "2 jam sebelum" },
+  { value: "tidak_perlu", label: "Tidak perlu" },
+] as const satisfies readonly Option[];
+
+/** Every 30 minutes from 07.00 to 20.00: value "HH:MM", label "HH.MM". */
+export const JAM_KUNJUNGAN: readonly Option[] = Array.from({ length: 27 }, (_, i) => {
+  const hh = String(7 + Math.floor(i / 2)).padStart(2, "0");
+  const mm = i % 2 ? "30" : "00";
+  return { value: `${hh}:${mm}`, label: `${hh}.${mm}` };
+});
