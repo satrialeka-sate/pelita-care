@@ -93,6 +93,14 @@ describe("lansiaSchema (whole form, re-checked on the server)", () => {
     });
   });
 
+  it("keeps chosen options and the note of a checked need", () => {
+    const data = lansiaSchema(TODAY).parse(
+      validDraft({ mobilitas: "terbaring", butuh_pangan: true, ket_pangan: " Makan siang " }),
+    );
+    expect(data.mobilitas).toBe("terbaring");
+    expect(data.ket_pangan).toBe("Makan siang");
+  });
+
   it("drops the note of an unchecked need", () => {
     const data = lansiaSchema(TODAY).parse(validDraft({ butuh_sosial: false, ket_sosial: "teks lama" }));
     expect(data.ket_sosial).toBeNull();
@@ -141,6 +149,9 @@ describe("step 1 · Identitas & Status", () => {
 
   it("rejects impossible or malformed dates", () => {
     expect(errorsOf(1, validDraft({ tanggal_lahir: "1945-02-30" }))).toEqual({
+      tanggal_lahir: "Tanggal tidak valid",
+    });
+    expect(errorsOf(1, validDraft({ tanggal_lahir: "01/01/1945" }))).toEqual({
       tanggal_lahir: "Tanggal tidak valid",
     });
     expect(errorsOf(1, validDraft({ tanggal_lahir: "1899-12-31" }))).toEqual({
