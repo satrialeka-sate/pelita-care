@@ -12,7 +12,8 @@
     "coverage": "vitest run --coverage",
     "typecheck": "next typegen && tsc --noEmit",
     "e2e": "playwright test",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
