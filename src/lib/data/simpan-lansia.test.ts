@@ -55,9 +55,25 @@ describe("simpanLansia (PRD 5.5: one transaction, validated on the server)", () 
   });
 
   it("updates an existing lansia by id", async () => {
-    const { db, callsOf } = fakeSupabase(saved);
+    const { db, callsOf } = fakeSupabase(saved, { data: null });
     await simpanLansia(db, draft(), { id: ID, today: TODAY });
     expect((callsOf(0, "args")[0][0] as { p_id: string }).p_id).toBe(ID);
+  });
+
+  // PRD 8.10: withdrawing consent to be photographed removes the stored photo.
+  it("looks for a photo to remove after an update without photo consent", async () => {
+    const { db, queries } = fakeSupabase(saved, { data: { setuju_difoto: false, foto_path: null } });
+    await simpanLansia(db, draft({ setuju_difoto: false }), { id: ID, today: TODAY });
+    expect(queries.map((q) => q.table)).toEqual(["rpc:simpan_lansia", "lansia"]);
+  });
+
+  it("keeps the photo when consent is given, and never checks on insert", async () => {
+    const update = fakeSupabase(saved);
+    await simpanLansia(update.db, draft({ setuju_difoto: true }), { id: ID, today: TODAY });
+    expect(update.queries).toHaveLength(1);
+    const insert = fakeSupabase(saved);
+    await simpanLansia(insert.db, draft(), { today: TODAY });
+    expect(insert.queries).toHaveLength(1);
   });
 
   it("returns field errors and does not touch the database when invalid", async () => {
