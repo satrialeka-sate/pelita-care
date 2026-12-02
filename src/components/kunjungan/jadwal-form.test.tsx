@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LansiaPilihan } from "@/lib/data/kunjungan";
@@ -98,6 +98,20 @@ describe("JadwalForm (PRD 6.2, Figma 2.1)", () => {
     });
   });
 
+  it("sends a later date and rejects one before today", async () => {
+    const { action, user } = setup();
+    await fillRequired(user);
+    const tanggal = screen.getByLabelText(/tanggal/i);
+    fireEvent.change(tanggal, { target: { value: "2026-12-01" } });
+    await user.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
+    expect(await screen.findByText("Tanggal tidak boleh sebelum hari ini")).toBeInTheDocument();
+    expect(tanggal).toHaveFocus();
+
+    fireEvent.change(tanggal, { target: { value: "2026-12-05" } });
+    await user.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
+    await waitFor(() => expect(action).toHaveBeenCalledWith(expect.objectContaining({ tanggal: "2026-12-05" })));
+  });
+
   it("checks the form before sending and focuses the first error", async () => {
     const { action, user } = setup({ initialLansia: null });
     await user.click(screen.getByRole("button", { name: "Simpan Jadwal" }));
@@ -175,6 +189,9 @@ describe("JadwalForm (PRD 6.2, Figma 2.1)", () => {
     expect(tidak).toHaveAttribute("aria-pressed", "false");
     await user.click(hari);
     expect(hari).toHaveAttribute("aria-pressed", "false");
+    await user.click(tidak);
+    await user.click(tidak);
+    expect(tidak).toHaveAttribute("aria-pressed", "false");
   });
 
   it("unchecks a planned activity", async () => {
