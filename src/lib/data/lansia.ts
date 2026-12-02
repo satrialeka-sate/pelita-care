@@ -1,0 +1,100 @@
+import "server-only";
+import type { Database } from "@/lib/database.types";
+import { PRIORITAS, type Prioritas } from "@/lib/options";
+import type { Db } from "@/lib/supabase/server";
+import { failIf } from "./errors";
+import { toSearchFilter } from "./search";
+
+type LansiaView = Database["public"]["Views"]["v_lansia"]["Row"];
+type KontakRow = Database["public"]["Tables"]["kontak_darurat"]["Row"];
+
+export type StatusFilter = "aktif" | "pindah" | "meninggal" | "tidak_aktif" | "semua";
+
+export type LansiaFilter = {
+  search?: string;
+  prioritas?: Prioritas;
+  rt?: string;
+  /** Defaults to "aktif" (PRD 5.3: only active lansia by default). */
+  status?: StatusFilter;
+};
+
+const LIST_COLUMNS = "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status" as const;
+export type LansiaListItem = Pick<
+  LansiaView,
+  "id" | "kode" | "nama_lengkap" | "nama_panggilan" | "usia" | "rt" | "prioritas" | "status"
+>;
+
+/** Lansia cards for /database/lansia: P1 -> P4, then name A-Z (rule 8.6). */
+export async function getLansiaList(db: Db, filter: LansiaFilter = {}): Promise<LansiaListItem[]> {
+  let query = db.from("v_lansia").select(LIST_COLUMNS);
+
+  const status = filter.status ?? "aktif";
+  if (status !== "semua") query = query.eq("status", status);
+  if (filter.prioritas) query = query.eq("prioritas", filter.prioritas);
+  if (filter.rt) query = query.eq("rt", filter.rt);
+  const search = filter.search ? toSearchFilter(filter.search) : null;
+  if (search) query = query.or(search);
+
+  const { data, error } = await query
+    .order("prioritas", { ascending: true })
+    .order("nama_lengkap", { ascending: true });
+  failIf(error, "Data lansia tidak dapat dimuat.");
+  return (data ?? []) as LansiaListItem[];
+}
+
+/**
+ * Number of active lansia per priority for the filter chips (rule 8.6).
+ * Head-only exact counts return no rows, so they stay correct beyond the
+ * API's 1000-row response limit.
+ */
+export async function countActiveByPrioritas(db: Db): Promise<Record<Prioritas, number>> {
+  const results = await Promise.all(
+    PRIORITAS.map(({ value }) =>
+      db
+        .from("lansia")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "aktif")
+        .eq("prioritas", value),
+    ),
+  );
+  const counts = {} as Record<Prioritas, number>;
+  results.forEach(({ count, error }, i) => {
+    failIf(error, "Jumlah lansia tidak dapat dimuat.");
+    counts[PRIORITAS[i].value] = count ?? 0;
+  });
+  return counts;
+}
+
+export type LansiaDetail = LansiaView & { kontak: KontakRow[]; picNama: string | null };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Full profile for /database/lansia/[id] (PRD 5.4), or null if not found. */
+export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail | null> {
+  if (!UUID.test(id)) return null;
+  const message = "Detail lansia tidak dapat dimuat.";
+
+  const profile = await db.from("v_lansia").select("*").eq("id", id).maybeSingle();
+  failIf(profile.error, message);
+  if (!profile.data) return null;
+
+  const kontak = await db
+    .from("kontak_darurat")
+    .select("*")
+    .eq("lansia_id", id)
+    .order("urutan", { ascending: true });
+  failIf(kontak.error, message);
+
+  let picNama: string | null = null;
+  if (profile.data.pic_relawan_id) {
+    const pic = await db
+      .from("relawan")
+      .select("nama")
+      .eq("id", profile.data.pic_relawan_id)
+      .maybeSingle();
+    failIf(pic.error, message);
+    picNama = pic.data?.nama ?? null;
+  }
+
+  return { ...profile.data, kontak: kontak.data ?? [], picNama };
+}
