@@ -69,9 +69,12 @@ export type LansiaDetail = LansiaView & { kontak: KontakRow[]; picNama: string |
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Ids come from the URL or the client; check them before querying. */
+export const isUuid = (id: string) => UUID.test(id);
+
 /** Full profile for /database/lansia/[id] (PRD 5.4), or null if not found. */
 export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail | null> {
-  if (!UUID.test(id)) return null;
+  if (!isUuid(id)) return null;
   const message = "Detail lansia tidak dapat dimuat.";
 
   const profile = await db.from("v_lansia").select("*").eq("id", id).maybeSingle();
