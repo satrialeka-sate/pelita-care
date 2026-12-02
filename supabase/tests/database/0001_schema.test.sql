@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(46);
+select plan(47);
 
 -- ---------------------------------------------------------------- tables
 select has_table('relawan');
@@ -70,6 +70,13 @@ select is(
 );
 select is(
   (select status from lansia limit 1), 'aktif', 'status defaults to aktif'
+);
+-- corner case: PRD's lpad(..., 4) would cut 10000 to '1000' and collide
+select setval('lansia_kode_seq', 9999);
+select is(
+  (select kode from lansia where id = pg_temp.insert_lansia()),
+  'PC-RW03-10000',
+  'kode keeps all digits after 9999 instead of truncating to 4'
 );
 select is(
   (select rw from lansia limit 1), '03', 'RW defaults to 03'
