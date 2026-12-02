@@ -117,4 +117,9 @@ describe("JadwalCard", () => {
     expect(screen.getByText("Min, 15 Nov")).toBeInTheDocument();
     expect(screen.getByText("Antar berobat")).toBeInTheDocument();
   });
+
+  it("shows an unknown visit type as stored", () => {
+    render(<JadwalCard item={item({ jenis: "lainnya" })} today={TODAY} />);
+    expect(screen.getByText("lainnya")).toBeInTheDocument();
+  });
 });
