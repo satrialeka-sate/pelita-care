@@ -45,6 +45,16 @@ export function isRealDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+/** A de-duplicated subset of an option list. */
+export function someOf<T extends readonly Option[]>(options: T) {
+  const values: readonly string[] = options.map((o) => o.value);
+  return z
+    .array(z.string())
+    .max(options.length * 2, PICK)
+    .refine((items) => items.every((v) => values.includes(v)), PICK)
+    .transform((items) => [...new Set(items)] as ValueOf<T>[]);
+}
+
 /** One message per field, keyed by its dotted path ("kontak_1.no_hp"); root issues go to "form". */
 export function firstErrors(error: z.ZodError): Record<string, string> {
   const errors: Record<string, string> = {};
