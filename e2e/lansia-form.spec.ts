@@ -144,6 +144,40 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(page.getByText("Panggilan: Nenek Uji")).toBeVisible();
   });
 
+  // PRD 8.10: a photo only with consent; it goes once consent is withdrawn.
+  test("uploads a photo with consent and removes it when consent is withdrawn", async ({ page }) => {
+    const PNG_1X1 = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
+    await page.getByRole("link", { name: new RegExp(NAMA) }).click();
+    const detailUrl = page.url();
+    await page.getByRole("link", { name: "Perbarui Data" }).click();
+    for (let i = 0; i < 7; i++) await lanjut(page);
+    await stepTitle(page, "Foto & Persetujuan");
+
+    const upload = page.getByLabel(/Ambil atau unggah foto/);
+    await expect(upload).toBeDisabled();
+    await page.getByRole("checkbox", { name: "Setuju difoto" }).check();
+    await upload.setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG_1X1 });
+    await expect(page.getByRole("img", { name: "Pratinjau foto" })).toBeVisible();
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+
+    await expect(page).toHaveURL(detailUrl);
+    const foto = page.getByRole("img", { name: `Foto ${NAMA}` });
+    await expect(foto).toBeVisible();
+    // The private file really loads through its signed URL.
+    await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+
+    await page.getByRole("link", { name: "Perbarui Data" }).click();
+    for (let i = 0; i < 7; i++) await lanjut(page);
+    await page.getByRole("checkbox", { name: "Setuju difoto" }).uncheck();
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+    await expect(page).toHaveURL(detailUrl);
+    await expect(page.getByText("Belum ada foto")).toBeVisible();
+  });
+
   test("editing an unknown id shows the not-found page", async ({ page }) => {
     await page.goto("/database/lansia/b0000000-0000-4000-8000-000000000099/ubah");
     await expect(page.getByText("Data lansia tidak ditemukan")).toBeVisible();
