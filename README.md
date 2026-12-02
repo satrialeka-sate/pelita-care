@@ -23,6 +23,7 @@ npm run dev
 | `npm run typecheck` | Cek tipe TypeScript |
 | `npm test` | Unit test (Vitest) |
 | `npm run coverage` | Unit test + laporan coverage (ambang 100%) |
+| `npm run e2e` | E2E Playwright di 390 px terhadap Supabase **lokal** (`npx supabase start`); tidak pernah memakai produksi |
 | `npm run test:db` | Tes skema database (pgTAP) di Supabase lokal; jalankan `npx supabase db start` dulu (butuh Docker) |
 
 ## Alur Git
