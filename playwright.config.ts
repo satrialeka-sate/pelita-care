@@ -1,4 +1,5 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // E2E credentials are throwaway test values used only by the local test server.
@@ -17,8 +18,13 @@ function localSupabaseEnv(): Record<string, string> {
   }
   let status: { API_URL?: string; SECRET_KEY?: string };
   try {
+    // Absolute node + project-local CLI: no PATH lookup.
+    const cli = join(__dirname, "node_modules", "supabase", "dist", "supabase.js");
     status = JSON.parse(
-      execSync("npx supabase status -o json --agent no", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
+      execFileSync(process.execPath, [cli, "status", "-o", "json", "--agent", "no"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
     );
   } catch {
     throw new Error("E2E butuh Supabase lokal. Jalankan: npx supabase start (Docker harus menyala).");

@@ -4,7 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 // lansia, 7 aktif: P1 Kartini, P1 Siti, P2 Ahmad, P3 Hendra, P3 Sumarni,
 // P4 Joko, P4 Ratna; Yusuf is 'pindah').
 
-const names = (page: Page) => page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+/** Card names, after the streamed list has arrived (allTextContents does not wait). */
+const names = async (page: Page) => {
+  await expect(page.getByText(/lansia · urut prioritas/)).toBeVisible();
+  return page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+};
 
 test.describe("Profil Lansia list (PRD 5.3)", () => {
   test("shows active lansia sorted P1->P4 then A-Z, with the count row", async ({ page }) => {
@@ -31,18 +35,12 @@ test.describe("Profil Lansia list (PRD 5.3)", () => {
     await expect(page.getByRole("link", { name: "P2 (1)" })).toBeVisible();
   });
 
-  test("search by name works without JavaScript too (GET form)", async ({ browser }) => {
-    const context = await browser.newContext({
-      javaScriptEnabled: false,
-      httpCredentials: { username: "e2e", password: "e2e-only-password" },
-    });
-    const page = await context.newPage();
-    await page.goto("http://localhost:3210/database/lansia");
+  test("search by name submits with Enter and lands in the URL", async ({ page }) => {
+    await page.goto("/database/lansia?p=P1");
     await page.getByRole("searchbox", { name: "Cari lansia" }).fill("siti");
-    await page.getByRole("button", { name: "Cari" }).click();
-    await expect(page).toHaveURL(/cari=siti/);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/database/lansia?cari=siti&p=P1");
     expect(await names(page)).toEqual(["Siti Aminah"]);
-    await context.close();
   });
 
   test("search by RT and by kode", async ({ page }) => {

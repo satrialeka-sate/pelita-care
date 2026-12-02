@@ -2,8 +2,9 @@ import { Search } from "lucide-react";
 import type { ListFilter } from "@/lib/lansia-query";
 
 /**
- * Pill search box (PRD 5.3). A plain GET form: works without JavaScript,
- * and keeps the current priority / RT filter as hidden fields.
+ * Pill search box (PRD 5.3). A plain GET form (no client state), keeping
+ * the current priority / RT filter as hidden fields. Note: the list is
+ * streamed inside Suspense, which needs JavaScript to appear at all.
  */
 export function SearchPill({ filter }: { filter: ListFilter }) {
   return (

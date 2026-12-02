@@ -114,7 +114,7 @@ describe("RtSelect", () => {
 });
 
 describe("SearchPill", () => {
-  it("is a GET form on the list page, so search works without JavaScript", () => {
+  it("is a GET form on the list page (no client state needed)", () => {
     const { container } = render(<SearchPill filter={{}} />);
     const form = container.querySelector("form")!;
     expect(form).toHaveAttribute("method", "get");
