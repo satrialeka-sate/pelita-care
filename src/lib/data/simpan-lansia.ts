@@ -2,6 +2,7 @@ import "server-only";
 import { firstErrors, lansiaSchema } from "@/lib/lansia-schema";
 import type { Db } from "@/lib/supabase/server";
 import { DataError } from "./errors";
+import { hapusFotoTanpaPersetujuan } from "./foto";
 import { isUuid } from "./lansia";
 
 export type SimpanResult =
@@ -39,5 +40,7 @@ export async function simpanLansia(
 
   if (error?.code === "P0002") return NOT_FOUND;
   if (error || !data) throw new DataError("Data lansia tidak dapat disimpan.", error?.code);
+  // PRD 8.10: a photo may only be kept while there is consent to be photographed.
+  if (opts.id && !profil.setuju_difoto) await hapusFotoTanpaPersetujuan(db, data.id);
   return { ok: true, id: data.id, kode: data.kode };
 }

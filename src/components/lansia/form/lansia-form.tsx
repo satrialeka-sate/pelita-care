@@ -9,6 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import type { RelawanOption } from "@/lib/data/relawan";
 import type { SimpanResult } from "@/lib/data/simpan-lansia";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/form-storage";
+import { uploadFoto, type FotoActions } from "@/lib/foto-upload";
 import { firstErrors, STEP_COUNT, stepOfField, stepSchema, type LansiaDraft } from "@/lib/lansia-schema";
 import { saranPrioritas } from "@/lib/saran-prioritas";
 import { FormProgress } from "./form-progress";
@@ -23,9 +24,14 @@ export type LansiaFormProps = {
   /** Where Kembali on step 1 leads (list when adding, detail when editing). */
   cancelHref: string;
   action: (draft: LansiaDraft, id?: string) => Promise<SimpanResult>;
+  /** Server Actions for the photo upload in step 8 (#57). */
+  fotoActions: FotoActions;
+  /** A photo is already stored (edit form). */
+  adaFoto?: boolean;
 };
 
 const SAVE_FAILED = "Data belum tersimpan. Periksa koneksi lalu coba lagi.";
+const FOTO_FAILED = "Foto gagal diunggah.";
 const BACK_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-navy shadow-sm " +
   "focus-visible:outline-2 focus-visible:outline-primary";
@@ -38,7 +44,16 @@ type FocusTarget = "heading" | "error" | null;
  * schema before moving on; the whole draft is checked again on the server
  * when saving. The draft lives in sessionStorage until it is saved.
  */
-export function LansiaForm({ id, today, initialDraft, relawan, cancelHref, action }: LansiaFormProps) {
+export function LansiaForm({
+  id,
+  today,
+  initialDraft,
+  relawan,
+  cancelHref,
+  action,
+  fotoActions,
+  adaFoto = false,
+}: LansiaFormProps) {
   const router = useRouter();
   const storageKey = draftKey(id);
   const [step, setStep] = useState(1);
@@ -46,6 +61,9 @@ export function LansiaForm({ id, today, initialDraft, relawan, cancelHref, actio
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [focus, setFocus] = useState<FocusTarget>(null);
+  const [foto, setFoto] = useState<File | null>(null);
+  // After the data is saved but the photo is not, retry as an update of that row.
+  const [savedId, setSavedId] = useState(id);
   const restored = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -92,11 +110,26 @@ export function LansiaForm({ id, today, initialDraft, relawan, cancelHref, actio
     setFocus("error");
   };
 
+  const upload = async (lansiaId: string, file: File) => {
+    try {
+      return await uploadFoto(fotoActions, lansiaId, file, draft.tanggal_foto);
+    } catch {
+      return FOTO_FAILED;
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     try {
-      const result = await action(draft, id);
+      const result = await action(draft, savedId);
       if (result.ok) {
+        setSavedId(result.id);
+        const fotoError = foto && draft.setuju_difoto ? await upload(result.id, foto) : null;
+        if (fotoError) {
+          showErrors({ foto: `Data sudah tersimpan, tetapi foto belum: ${fotoError}` }, STEP_COUNT);
+          setSaving(false);
+          return;
+        }
         clearDraft(sessionStorage, storageKey);
         router.push(`/database/lansia/${result.id}`);
         return;
@@ -113,6 +146,7 @@ export function LansiaForm({ id, today, initialDraft, relawan, cancelHref, actio
     const checked = stepSchema(step, today).safeParse(draft);
     if (!checked.success) return showErrors(firstErrors(checked.error));
     if (step < STEP_COUNT) return goTo(step + 1);
+    if (foto && !draft.tanggal_foto.trim()) return showErrors({ tanggal_foto: "Isi tanggal foto" });
     void save();
   };
 
@@ -151,7 +185,16 @@ export function LansiaForm({ id, today, initialDraft, relawan, cancelHref, actio
               {errors.form}
             </p>
           )}
-          <Component draft={draft} errors={errors} set={set} today={today} relawan={relawan} />
+          <Component
+            draft={draft}
+            errors={errors}
+            set={set}
+            today={today}
+            relawan={relawan}
+            foto={foto}
+            setFoto={setFoto}
+            adaFoto={adaFoto}
+          />
         </div>
         <ActionBar>
           {step === 1 ? (

@@ -11,6 +11,7 @@ import * as O from "@/lib/options";
 import { saranPrioritas } from "@/lib/saran-prioritas";
 import { ChipGroup, MultiChipGroup, OptionGroup } from "./choice-groups";
 import { FormCard } from "./form-card";
+import { FotoField } from "./foto-field";
 
 export type StepProps = {
   draft: LansiaDraft;
@@ -18,6 +19,11 @@ export type StepProps = {
   set: <K extends keyof LansiaDraft>(key: K, value: LansiaDraft[K]) => void;
   today: string;
   relawan: readonly RelawanOption[];
+  /** Photo chosen in step 8; uploaded after the data is saved. */
+  foto: File | null;
+  setFoto: (file: File | null) => void;
+  /** A photo is already stored (edit form). */
+  adaFoto: boolean;
 };
 
 type TextKey = {
@@ -420,7 +426,14 @@ function Persetujuan(props: StepProps) {
             </p>
           )}
         </div>
-        <CheckboxCard label="Setuju difoto" checked={draft.setuju_difoto} onChange={(v) => set("setuju_difoto", v)} />
+        <CheckboxCard
+          label="Setuju difoto"
+          checked={draft.setuju_difoto}
+          onChange={(v) => {
+            set("setuju_difoto", v);
+            if (!v) props.setFoto(null);
+          }}
+        />
         <CheckboxCard
           label="Setuju kontak darurat dihubungi"
           checked={draft.setuju_kontak}
@@ -434,6 +447,17 @@ function Persetujuan(props: StepProps) {
           {...bind(props, "pemberi_persetujuan")}
         />
       </FormCard>
+      <FotoField
+        file={props.foto}
+        disabled={!draft.setuju_difoto}
+        adaFoto={props.adaFoto}
+        error={errors.foto}
+        onChange={(file) => {
+          props.setFoto(file);
+          if (file && !draft.tanggal_foto) set("tanggal_foto", props.today);
+        }}
+        dateField={<DateInput label="Tanggal Foto" max={props.today} {...bind(props, "tanggal_foto")} />}
+      />
       <Ringkasan {...props} />
     </>
   );
