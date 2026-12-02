@@ -76,10 +76,14 @@ describe("MenuList", () => {
     expect(screen.getByRole("list")).toBeEmptyDOMElement();
   });
 
-  it("uses a larger title for the main menu than for module menus", () => {
+  it("uses a larger title and icon for the main menu than for module menus", () => {
     const { rerender } = render(<MenuList items={items.slice(0, 1)} size="lg" />);
-    expect(screen.getByTestId("menu-title").className).toContain("text-h2");
-    rerender(<MenuList items={items.slice(0, 1)} />);
+    // 18px (H3) so "1. Database & Mapping Lansia" fits on one line at 390px (Figma 1.1)
     expect(screen.getByTestId("menu-title").className).toContain("text-h3");
+    expect(screen.getByTestId("menu-icon").parentElement!.className).toContain("size-10");
+    rerender(<MenuList items={items.slice(0, 1)} />);
+    expect(screen.getByTestId("menu-title").className).toContain("text-body-l");
+    expect(screen.getByTestId("menu-title").className).toContain("font-bold");
+    expect(screen.getByTestId("menu-icon").parentElement!.className).toContain("size-7");
   });
 });

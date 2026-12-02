@@ -71,6 +71,9 @@ describe("TitlePill", () => {
     expect(h.style.getPropertyValue("--title-em")).toBe("17");
     expect(h.className).toContain("text-[min(28px,calc((100cqw-40px)/var(--title-em)))]");
     expect(h.parentElement!.className).toContain("@container");
+    // Size containment collapses a shrink-wrapped container to 0px width,
+    // which made 100cqw = 0 inside a centered flex column (bug on /database).
+    expect(h.parentElement!.className).toContain("w-full");
   });
 
   it("keeps the full 28px size for short titles (corner: 10 chars)", () => {

@@ -3,6 +3,17 @@ import { expect, test, type Page } from "@playwright/test";
 const noHorizontalScroll = async (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
+/** True when the element's text is clipped (ellipsis or overflow). */
+const isClipped = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((els) => els.map((el) => el.scrollWidth > el.clientWidth));
+
+/** A title pill must show its text, not just a yellow box. */
+const expectReadablePill = async (page: Page) => {
+  const pill = page.getByRole("heading", { level: 1 });
+  const fontSize = await pill.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(16);
+};
+
 const activeTab = (page: Page) =>
   page.getByRole("navigation", { name: "Navigasi utama" }).locator('[aria-current="page"]');
 
@@ -22,6 +33,9 @@ test.describe("Beranda (PRD 5.1)", () => {
     ]);
     await expect(activeTab(page)).toHaveText("Beranda");
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+    await expectReadablePill(page);
+    // Figma 1.1: every title is shown in full at 390px, none ellipsized
+    expect(await isClipped(page, '[data-testid="menu-title"]')).not.toContain(true);
   });
 
   test("has no greeting, notifications or summary cards", async ({ page }) => {
@@ -67,6 +81,7 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
     ]);
     await expect(activeTab(page)).toHaveText("Lansia");
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+    await expectReadablePill(page);
 
     await page.getByRole("link", { name: "Kembali" }).click();
     await expect(page).toHaveURL("/");
@@ -79,6 +94,7 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Kunjungan Lansia" })).toBeVisible();
     await expect(activeTab(page)).toHaveText("Kunjungan");
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
+    await expectReadablePill(page);
 
     await page.getByRole("button", { name: "3. Infografik Kunjungan" }).click();
     await expect(page.getByRole("dialog", { name: /under construction/i })).toBeVisible();
@@ -98,6 +114,7 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
       await page.goto(path);
       const box = await page.getByRole("heading", { level: 1 }).boundingBox();
       expect(box!.height).toBeLessThan(56); // one line + padding
+      expect(box!.width).toBeGreaterThan(120); // not collapsed to an empty pill
       expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
     }
   });
