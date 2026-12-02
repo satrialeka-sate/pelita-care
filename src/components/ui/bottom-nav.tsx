@@ -17,10 +17,13 @@ const TABS: ReadonlyArray<{ id: TabId; label: string; href: string; icon: Lucide
 const isWithin = (path: string, base: string) =>
   path === base || path.startsWith(`${base}/`);
 
-/** Which tab is active for a route; module menus fall back to Beranda. */
+/**
+ * Which tab is active for a route. Every Module 1 screen except Panduan
+ * lights the Lansia tab, as in Figma 1.2 (Database & Mapping).
+ */
 export function activeTab(pathname: string): TabId {
   if (isWithin(pathname, "/database/panduan")) return "panduan";
-  if (isWithin(pathname, "/database/lansia")) return "lansia";
+  if (isWithin(pathname, "/database")) return "lansia";
   if (isWithin(pathname, "/kunjungan")) return "kunjungan";
   return "beranda";
 }

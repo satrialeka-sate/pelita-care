@@ -44,7 +44,7 @@ describe("MenuList", () => {
   it("opens the Under Construction modal from an unfinished item", async () => {
     render(<MenuList items={items} />);
     await userEvent.click(screen.getByRole("button", { name: "3. Healthy Senior Program" }));
-    expect(screen.getByRole("dialog", { name: "UNDER CONSTRUCTION" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /under construction/i })).toBeInTheDocument();
   });
 
   it("hides decorative icons and the chevron from screen readers", () => {

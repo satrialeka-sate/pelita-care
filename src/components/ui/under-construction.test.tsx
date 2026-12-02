@@ -29,7 +29,11 @@ describe("UnderConstructionTrigger", () => {
   it("opens an accessible modal with the PRD copy", async () => {
     const dialog = await openModal();
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAccessibleName("UNDER CONSTRUCTION");
+    // Source text is mixed case (read naturally by screen readers); CSS uppercases it.
+    expect(dialog).toHaveAccessibleName(/^under construction$/i);
+    expect(screen.getByRole("heading", { name: /under construction/i }).className).toContain(
+      "uppercase",
+    );
     expect(dialog).toHaveAccessibleDescription("Menu ini sedang dibuat.");
     expect(screen.getByRole("button", { name: "4. Berbagi" })).toHaveAttribute(
       "aria-expanded",
