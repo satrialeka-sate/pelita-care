@@ -141,7 +141,7 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
     await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
-    await expect(page.getByText("Nenek Uji")).toBeVisible();
+    await expect(page.getByText("Panggilan: Nenek Uji")).toBeVisible();
   });
 
   test("editing an unknown id shows the not-found page", async ({ page }) => {
