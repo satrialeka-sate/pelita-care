@@ -82,14 +82,19 @@ export function LansiaForm({
     if (restored.current && !saving) saveDraft(sessionStorage, storageKey, step, draft);
   }, [storageKey, step, draft, saving]);
 
+  // A focus request is used once, then cleared: otherwise every keystroke
+  // (new errors object) would move focus again and close the keyboard (#76).
   useEffect(() => {
+    if (!focus) return;
     if (focus === "heading") headingRef.current?.focus();
     if (focus === "error") {
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       const target = invalid?.matches("input, select, textarea") ? invalid : invalid?.querySelector<HTMLElement>("input, button");
       target?.focus();
     }
-  }, [focus, step, errors]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request, cleared after use
+    setFocus(null);
+  }, [focus]);
 
   const set: StepProps["set"] = (key, value) => {
     setDraft((d) => ({ ...d, [key]: value }));
