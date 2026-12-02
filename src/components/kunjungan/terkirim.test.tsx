@@ -16,6 +16,7 @@ describe("LaporanTerkirim (PRD 6.5, Figma 2.4)", () => {
         tindakLanjut={[
           { jenis: "transportasi", judul: "Antar berobat", keterangan: "Untuk tim Antar Lansia" },
           { jenis: "pangan", judul: "Bantuan pangan", keterangan: "Untuk tim Berbagi" },
+          { jenis: "pendampingan", judul: "Pendampingan", keterangan: "Untuk koordinator relawan" },
         ]}
       />,
     );

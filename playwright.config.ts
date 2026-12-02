@@ -52,8 +52,8 @@ export default defineConfig({
   },
   projects: [
     // Read-only specs assert seed counts, so they must not race with writes.
-    { name: "mobile-chromium", testIgnore: /(lansia|kunjungan)-form\.spec\.ts/ },
-    { name: "mobile-chromium-writes", testMatch: /(lansia|kunjungan)-form\.spec\.ts/, dependencies: ["mobile-chromium"] },
+    { name: "mobile-chromium", testIgnore: /(lansia-form|kunjungan-form|kunjungan-laporan)\.spec\.ts/ },
+    { name: "mobile-chromium-writes", testMatch: /(lansia-form|kunjungan-form|kunjungan-laporan)\.spec\.ts/, dependencies: ["mobile-chromium"] },
   ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,

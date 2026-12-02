@@ -145,6 +145,9 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Foto hanya boleh diunggah bila lansia setuju difoto")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Hapus foto" }));
+    expect(screen.queryByText("Foto hanya boleh diunggah bila lansia setuju difoto")).not.toBeInTheDocument();
   });
 
   it("treats a crashing photo action as a failed upload", async () => {
@@ -171,6 +174,13 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     action.mockRejectedValueOnce(new Error("offline"));
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Laporan belum tersimpan. Periksa koneksi lalu coba lagi.")).toBeInTheDocument();
+  });
+
+  it("focuses a text field named in a server error", async () => {
+    const { action, user } = setup();
+    action.mockResolvedValueOnce({ ok: false, errors: { tekanan_darah: "Maksimal 20 karakter" } });
+    await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
+    await waitFor(() => expect(screen.getByLabelText("Tekanan darah")).toHaveFocus());
   });
 
   it("disables both buttons while saving", async () => {
