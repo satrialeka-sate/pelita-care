@@ -149,6 +149,11 @@ isOneToOne: false
           Functions: {
             "next_lansia_kode":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"simpan_lansia":
+{ Args: { "p_id": string,"p_kontak": Json,"p_lansia": Json }; Returns: {
+              "id": string,"kode": string
+            }[]
                            }
           }
           Enums: {
