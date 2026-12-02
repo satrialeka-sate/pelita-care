@@ -70,6 +70,9 @@ $$;
 -- ----------------------------------------------------- kode (rule 8.1)
 -- Sequences are not transactional (rollback does not undo setval/nextval),
 -- so pin the starting point to keep the test repeatable.
+-- setval survives ROLLBACK, so remember the sequence and put it back at the
+-- end; otherwise the next real insert could reuse a seeded kode.
+create temp table kode_seq_before as select last_value, is_called from lansia_kode_seq;
 select setval('lansia_kode_seq', 1, false);
 select lives_ok($$ select pg_temp.insert_lansia() $$, 'valid lansia is accepted');
 select is(
@@ -191,5 +194,6 @@ select is((select allowed_mime_types from storage.buckets where id = 'foto-lansi
   array['image/jpeg','image/png','image/webp'],
   'only JPEG, PNG and WebP images can be uploaded');
 
+select setval('lansia_kode_seq', last_value, is_called) from kode_seq_before;
 select * from finish();
 rollback;

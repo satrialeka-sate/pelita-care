@@ -69,9 +69,12 @@ export type LansiaDetail = LansiaView & { kontak: KontakRow[]; picNama: string |
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Ids come from the URL or the client; check them before querying. */
+export const isUuid = (id: string) => UUID.test(id);
+
 /** Full profile for /database/lansia/[id] (PRD 5.4), or null if not found. */
 export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail | null> {
-  if (!UUID.test(id)) return null;
+  if (!isUuid(id)) return null;
   const message = "Detail lansia tidak dapat dimuat.";
 
   const profile = await db.from("v_lansia").select("*").eq("id", id).maybeSingle();
@@ -97,4 +100,21 @@ export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail 
   }
 
   return { ...profile.data, kontak: kontak.data ?? [], picNama };
+}
+
+export type LansiaRingkasRow = Pick<
+  LansiaView,
+  "id" | "nama_lengkap" | "nama_panggilan" | "rt" | "rw" | "prioritas"
+>;
+
+/** The few fields the Data Tersimpan screen shows (PRD 5.6), or null if not found. */
+export async function getLansiaRingkas(db: Db, id: string): Promise<LansiaRingkasRow | null> {
+  if (!isUuid(id)) return null;
+  const { data, error } = await db
+    .from("lansia")
+    .select("id, nama_lengkap, nama_panggilan, rt, rw, prioritas")
+    .eq("id", id)
+    .maybeSingle();
+  failIf(error, "Data lansia tidak dapat dimuat.");
+  return data as LansiaRingkasRow | null;
 }

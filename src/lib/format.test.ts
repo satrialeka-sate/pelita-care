@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatJam, formatTanggal, initials, usiaLabel } from "./format";
+import { formatJam, formatTanggal, hitungUsia, initials, todayJakarta, usiaLabel } from "./format";
 
 describe("formatTanggal (rule 8.12: '18 Nov 2026', Asia/Jakarta)", () => {
   it.each([
@@ -62,5 +62,35 @@ describe("initials (avatar)", () => {
     ["", "?"],
   ])("%j -> %s", (name, expected) => {
     expect(initials(name)).toBe(expected);
+  });
+});
+
+describe("todayJakarta (date inputs and 'not in the future' checks use Jakarta time)", () => {
+  it("returns the Jakarta date as YYYY-MM-DD", () => {
+    expect(todayJakarta(new Date("2026-12-02T10:00:00Z"))).toBe("2026-12-02");
+  });
+
+  it("is already the next day in Jakarta at 17:00 UTC (corner case)", () => {
+    expect(todayJakarta(new Date("2026-12-31T17:00:00Z"))).toBe("2027-01-01");
+  });
+
+  it("defaults to now", () => {
+    expect(todayJakarta()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("hitungUsia (rule 8.2: full years between birth date and today)", () => {
+  it.each([
+    ["1948-03-14", "2026-12-02", 78],
+    ["1948-12-02", "2026-12-02", 78], // birthday today (boundary)
+    ["1948-12-03", "2026-12-02", 77], // birthday tomorrow (boundary)
+    ["2026-12-02", "2026-12-02", 0],
+    ["1948-02-29", "2026-02-28", 77], // leap-day birthday, not yet reached
+  ])("%s on %s -> %i", (lahir, today, usia) => {
+    expect(hitungUsia(lahir, today)).toBe(usia);
+  });
+
+  it.each([[""], ["14/03/1948"], ["2026-12-03"]])("returns null for %j (empty, malformed or in the future)", (lahir) => {
+    expect(hitungUsia(lahir, "2026-12-02")).toBeNull();
   });
 });

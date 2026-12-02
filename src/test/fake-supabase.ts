@@ -1,7 +1,7 @@
 import type { Db } from "@/lib/supabase/server";
 
 /**
- * Test double for the Supabase query builder. Every `from(table)` call takes
+ * Test double for the Supabase query builder. Every `from(table)` / `rpc` call takes
  * the next queued result and records the chained calls, so tests can assert
  * which filters a data function applied without a real database.
  */
@@ -13,6 +13,12 @@ export function fakeSupabase(...results: QueryResult[]) {
   const queue = [...results];
 
   const client = {
+    /** Recorded as a query on "rpc:<name>" whose first call is ["args", args]. */
+    rpc(name: string, args: unknown) {
+      const builder = client.from(`rpc:${name}`) as object;
+      queries[queries.length - 1].calls.push(["args", args]);
+      return builder;
+    },
     from(table: string) {
       const query: RecordedQuery = { table, calls: [] };
       queries.push(query);
