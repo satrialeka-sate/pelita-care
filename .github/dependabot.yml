@@ -6,6 +6,25 @@ updates:
       interval: weekly
     target-branch: develop
     open-pull-requests-limit: 5
+    # Packages that must move in lockstep get one PR, otherwise each
+    # single-package PR fails CI (seen in #27/#29: react 19.3.1 vs react-dom 19.3.0).
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      next:
+        patterns: ["next", "eslint-config-next"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+    ignore:
+      # typescript-eslint (via eslint-config-next) does not support TS 7 yet (#28).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Types must match the Node runtime (24 on Vercel and CI), not the newest Node (#25).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
