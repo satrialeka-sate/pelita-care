@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(47);
+select plan(50);
 
 -- ---------------------------------------------------------------- tables
 select has_table('relawan');
@@ -57,12 +57,22 @@ begin
   return new_id;
 end $$;
 
+-- A row inserted inside a SELECT is invisible to that same SELECT (statement
+-- snapshot), so tests insert first and look the row up in a later statement.
+create temp table made (label text primary key, id uuid);
+create function pg_temp.make(label text, extra jsonb default '{}') returns void language sql as $$
+  insert into made values (label, pg_temp.insert_lansia(extra))
+$$;
+
 -- ----------------------------------------------------- kode (rule 8.1)
+-- Sequences are not transactional (rollback does not undo setval/nextval),
+-- so pin the starting point to keep the test repeatable.
+select setval('lansia_kode_seq', 1, false);
 select lives_ok($$ select pg_temp.insert_lansia() $$, 'valid lansia is accepted');
-select matches(
-  (select kode from lansia order by created_at, kode limit 1),
-  '^PC-RW03-[0-9]{4}$',
-  'kode is generated as PC-RW03-#### (never typed by users)'
+select is(
+  (select kode from lansia limit 1),
+  'PC-RW03-0001',
+  'first kode is PC-RW03-0001 (generated, never typed by users)'
 );
 select lives_ok($$ select pg_temp.insert_lansia() $$, 'second lansia is accepted');
 select is(
@@ -72,9 +82,10 @@ select is(
   (select status from lansia limit 1), 'aktif', 'status defaults to aktif'
 );
 -- corner case: PRD's lpad(..., 4) would cut 10000 to '1000' and collide
-select setval('lansia_kode_seq', 9999);
+select lives_ok($$ select setval('lansia_kode_seq', 9999) $$, 'sequence can jump to 9999 (simulate 9,999 lansia)');
+select pg_temp.make('ke-10000');
 select is(
-  (select kode from lansia where id = pg_temp.insert_lansia()),
+  (select kode from lansia join made using (id) where label = 'ke-10000'),
   'PC-RW03-10000',
   'kode keeps all digits after 9999 instead of truncating to 4'
 );
@@ -107,12 +118,14 @@ select throws_ok($$ select pg_temp.insert_lansia('{"alasan_prioritas": "singkat"
   'alasan prioritas needs at least 10 characters (PRD 7 no. 42)');
 
 -- ---------------------------------------------------- v_lansia.usia (rule 8.2)
+select pg_temp.make('ulang-tahun', jsonb_build_object('tanggal_lahir', current_date - interval '70 years'));
+select pg_temp.make('besok-ulang-tahun', jsonb_build_object('tanggal_lahir', current_date - interval '70 years' + interval '1 day'));
 select is(
-  (select usia from v_lansia where id = pg_temp.insert_lansia(jsonb_build_object('tanggal_lahir', current_date - interval '70 years'))),
+  (select usia from v_lansia join made using (id) where label = 'ulang-tahun'),
   70, 'usia = 70 on the 70th birthday'
 );
 select is(
-  (select usia from v_lansia where id = pg_temp.insert_lansia(jsonb_build_object('tanggal_lahir', current_date - interval '70 years' + interval '1 day'))),
+  (select usia from v_lansia join made using (id) where label = 'besok-ulang-tahun'),
   69, 'usia = 69 one day before the 70th birthday (full years only)'
 );
 
