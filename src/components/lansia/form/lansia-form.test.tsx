@@ -62,13 +62,13 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
   });
 
-  it("uploads the chosen photo after the data is saved, then opens the profile", async () => {
+  it("uploads the chosen photo after the data is saved, then confirms", async () => {
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     const { action, fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
     await goToStep(8);
     await pickFoto();
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}`));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
     expect(action).toHaveBeenCalledOnce();
     expect(fotoActions.minta).toHaveBeenCalledWith(ID, "image/jpeg");
     expect(put).toHaveBeenCalledWith("https://x/upload", expect.objectContaining({ method: "PUT" }));
@@ -198,12 +198,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(screen.getByRole("radio", { name: /P4/ })).toBeChecked();
   });
 
-  it("saves on step 8 and opens the saved profile", async () => {
+  it("saves on step 8 and opens the Data Tersimpan screen", async () => {
     const { action } = setup({ initialDraft: validDraft() });
     await goToStep(8);
     expect(screen.queryByRole("button", { name: "Lanjut" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}`));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
     expect(action).toHaveBeenCalledWith(expect.objectContaining({ nama_lengkap: "Siti Aminah", prioritas: "P2" }), undefined);
     expect(sessionStorage.getItem(draftKey())).toBeNull();
   });
