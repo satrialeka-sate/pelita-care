@@ -155,7 +155,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "next_lansia_kode":
+            "kirim_laporan":
+{ Args: { "p_id": string,"p_kirim": boolean,"p_laporan": Json,"p_today": string }; Returns: {
+              "id": string,"lansia_id": string,"tanggal": string
+            }[]
+                           },
+"next_lansia_kode":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "simpan_lansia":

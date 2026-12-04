@@ -59,3 +59,17 @@ export function judulBulan(tanggal: string): string {
 export function tanggalPendek(tanggal: string): string {
   return `${hariPendek(tanggal).hari}, ${tanggalBulan.format(toDate(tanggal))}`;
 }
+
+const hariPanjang = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
+const tanggalBulanTahun = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "Rabu, 18 Nov 2026". */
+export function tanggalLengkap(tanggal: string): string {
+  const date = toDate(tanggal);
+  return `${hariPanjang.format(date)}, ${tanggalBulanTahun.format(date)}`;
+}

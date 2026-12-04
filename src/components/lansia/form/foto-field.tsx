@@ -13,7 +13,13 @@ type FotoFieldProps = {
   adaFoto: boolean;
   error?: string;
   /** The Tanggal Foto input, shown once there is a photo. */
-  dateField: ReactNode;
+  dateField?: ReactNode;
+  title?: string;
+  subtitle?: string;
+  /** Shown while disabled (no consent). */
+  disabledNote?: string;
+  /** Extra fields below the photo, e.g. a note (visit report). */
+  children?: ReactNode;
 };
 
 /** Object URL for a local preview, released when the file changes. */
@@ -33,7 +39,18 @@ function usePreview(file: File | null) {
 }
 
 /** Foto Terakhir (Figma 1.6 step 8): optional, never a condition for help. */
-export function FotoField({ file, onChange, disabled, adaFoto, error, dateField }: FotoFieldProps) {
+export function FotoField({
+  file,
+  onChange,
+  disabled,
+  adaFoto,
+  error,
+  dateField,
+  title = "Foto Terakhir",
+  subtitle = "Opsional · foto bukan syarat menerima bantuan",
+  disabledNote = "Centang “Setuju difoto” untuk menambahkan foto.",
+  children,
+}: FotoFieldProps) {
   const inputId = useId();
   const [invalid, setInvalid] = useState<string | null>(null);
   const preview = usePreview(file);
@@ -47,8 +64,8 @@ export function FotoField({ file, onChange, disabled, adaFoto, error, dateField 
   };
 
   return (
-    <FormCard icon={Camera} title="Foto Terakhir" subtitle="Opsional · foto bukan syarat menerima bantuan">
-      {disabled && <p className="text-body-s text-text-2">Centang “Setuju difoto” untuk menambahkan foto.</p>}
+    <FormCard icon={Camera} title={title} subtitle={subtitle}>
+      {disabled && <p className="text-body-s text-text-2">{disabledNote}</p>}
       {!disabled && adaFoto && !file && (
         <p className="text-body-s text-text-2">Sudah ada foto. Pilih foto baru untuk menggantinya.</p>
       )}
@@ -93,6 +110,7 @@ export function FotoField({ file, onChange, disabled, adaFoto, error, dateField 
         </p>
       )}
       {!disabled && (file || adaFoto) && dateField}
+      {children}
     </FormCard>
   );
 }

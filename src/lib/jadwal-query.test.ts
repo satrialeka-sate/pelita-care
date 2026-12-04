@@ -6,6 +6,7 @@ import {
   judulBulan,
   mingguDari,
   parseJadwalQuery,
+  tanggalLengkap,
   tanggalPendek,
 } from "./jadwal-query";
 
@@ -67,5 +68,6 @@ describe("week helpers (PRD 6.3: Sen-Min strip)", () => {
     expect(hariPendek("2026-11-22")).toEqual({ hari: "Min", tanggal: "22" });
     expect(judulBulan(TODAY)).toBe("November 2026");
     expect(tanggalPendek(TODAY)).toBe("Rab, 18 Nov");
+    expect(tanggalLengkap(TODAY)).toBe("Rabu, 18 Nov 2026");
   });
 });
