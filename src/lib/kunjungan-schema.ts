@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { JAM_KUNJUNGAN, JENIS_KUNJUNGAN, KEGIATAN_KUNJUNGAN, PENGINGAT, type Option } from "./options";
-import { isRealDate, oneOf, optionalText, PICK, type ValueOf } from "./schema-utils";
+import { JAM_KUNJUNGAN, JENIS_KUNJUNGAN, KEGIATAN_KUNJUNGAN, PENGINGAT } from "./options";
+import { isRealDate, oneOf, optionalText, PICK, someOf } from "./schema-utils";
 
 // PRD 6.2: the same rules run in the form and in the Server Action. Unknown
 // keys (status, laporan fields, id) are stripped, so the client cannot set them.
@@ -8,16 +8,6 @@ import { isRealDate, oneOf, optionalText, PICK, type ValueOf } from "./schema-ut
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const uuid = (error: string) => z.string().regex(UUID, error);
-
-/** A de-duplicated subset of an option list. */
-function someOf<T extends readonly Option[]>(options: T) {
-  const values: readonly string[] = options.map((o) => o.value);
-  return z
-    .array(z.string())
-    .max(options.length * 2, PICK)
-    .refine((items) => items.every((v) => values.includes(v)), PICK)
-    .transform((items) => [...new Set(items)] as ValueOf<T>[]);
-}
 
 /** A real date, not before today (Jakarta). */
 const tanggalKunjungan = (today: string) =>

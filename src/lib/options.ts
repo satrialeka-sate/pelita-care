@@ -179,3 +179,32 @@ export const JAM_KUNJUNGAN: readonly Option[] = Array.from({ length: 27 }, (_, i
   const mm = i % 2 ? "30" : "00";
   return { value: `${hh}:${mm}`, label: `${hh}.${mm}` };
 });
+
+export const KEHADIRAN = [
+  { value: "bertemu", label: "Bertemu langsung" },
+  { value: "tidak_di_rumah", label: "Tidak di rumah" },
+  { value: "ditunda", label: "Ditunda" },
+] as const satisfies readonly Option[];
+
+export const KONDISI_KUNJUNGAN = [
+  { value: "baik", label: "Baik", description: "Sehat dan tenang." },
+  { value: "perlu_perhatian", label: "Perlu perhatian", description: "Ada keluhan atau kebutuhan baru." },
+  { value: "darurat", label: "Darurat", description: "Segera telepon 112/119." },
+] as const satisfies readonly Option[];
+
+export const KEBUTUHAN_BARU = [
+  { value: "kesehatan", label: "Kesehatan/obat" },
+  { value: "pangan", label: "Pangan" },
+  { value: "transportasi", label: "Transportasi" },
+  { value: "pendampingan", label: "Pendampingan" },
+  { value: "sosial", label: "Sosial/emosional" },
+  { value: "alat_bantu", label: "Alat bantu" },
+  { value: "rumah", label: "Rumah" },
+] as const satisfies readonly Option[];
+
+/** Stored for the coordinator; never changes the lansia's priority (PRD 6.4). */
+export const REKOMENDASI_PRIORITAS = [
+  { value: "tetap", label: "Tetap" },
+  { value: "naikkan", label: "Naikkan" },
+  { value: "turunkan", label: "Turunkan" },
+] as const satisfies readonly Option[];
