@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   title: "Pelita Care",
   description: "Gerakan Pelita Care RW 03 Cempaka Putih Barat",
   robots: { index: false, follow: false },
+  icons: { apple: "/brand/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Pelita Care", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

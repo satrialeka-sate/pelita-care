@@ -20,8 +20,8 @@ export function proxy(request: NextRequest) {
   });
 }
 
-// Logos and fonts are public brand assets (no personal data); they must be
-// reachable without auth because next/image fetches them server-side.
+// Logos, fonts and the web manifest are public (no personal data); they must be
+// reachable without auth: next/image and PWA install fetch them without credentials.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|brand/|fonts/|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|brand/|fonts/|favicon.ico|manifest.webmanifest).*)"],
 };

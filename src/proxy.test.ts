@@ -56,8 +56,10 @@ describe("proxy (Basic Auth gate)", () => {
   it("guards every page but skips non-sensitive static assets", () => {
     // public/brand (logos) and public/fonts must load without auth because
     // the next/image optimizer fetches them server-side without credentials.
+    // The web manifest is fetched by the browser without credentials (PWA
+    // install); it only holds the app name, colours and icon paths.
     expect(config.matcher).toEqual([
-      "/((?!_next/static|_next/image|brand/|fonts/|favicon.ico).*)",
+      "/((?!_next/static|_next/image|brand/|fonts/|favicon.ico|manifest.webmanifest).*)",
     ]);
   });
 });
