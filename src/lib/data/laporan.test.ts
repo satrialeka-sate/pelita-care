@@ -61,6 +61,50 @@ describe("getLaporan (PRD 6.4)", () => {
     expect(laporan).not.toHaveProperty("foto_lansia");
   });
 
+  // Revisi 1 §6.6: "Lihat Laporan" tells "no photo" from "pushed out of the gallery".
+  it("says whether the report ever had a photo", async () => {
+    expect(LAPORAN_COLUMNS).toContain("ada_foto");
+    const { db } = fakeSupabase({ data: { ...row, status: "selesai", ada_foto: true, foto_lansia: [] } });
+    await expect(getLaporan(db, ID)).resolves.toMatchObject({ ada_foto: true, foto_url: null, galeriPenuh: null });
+  });
+
+  // Revisi 1 §6.1 no. 4 / §6.6: warn before a new report photo pushes the oldest out.
+  it("gives the oldest photo date when a new report photo would push it out", async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ tanggal_foto: `2026-10-0${i + 1}`, kunjungan_id: null }));
+    const { db, queries, callsOf } = fakeSupabase({ data: { ...row, foto_lansia: [] } }, { data: nine });
+    await expect(getLaporan(db, ID)).resolves.toMatchObject({ galeriPenuh: "2026-10-01" });
+    expect(queries[1].table).toBe("foto_lansia");
+    expect(callsOf(1, "select")).toEqual([["tanggal_foto, kunjungan_id"]]);
+    expect(callsOf(1, "eq")).toEqual([["lansia_id", LANSIA]]);
+    expect(callsOf(1, "order")).toEqual([
+      ["created_at", { ascending: true }],
+      ["id", { ascending: true }],
+    ]);
+  });
+
+  it("does not warn when the gallery has room or the report only replaces its own photo", async () => {
+    const eight = Array.from({ length: 8 }, () => ({ tanggal_foto: "2026-10-01", kunjungan_id: null }));
+    await expect(
+      getLaporan(fakeSupabase({ data: row }, { data: eight }).db, ID),
+    ).resolves.toMatchObject({ galeriPenuh: null });
+    const withOwn = [...eight, { tanggal_foto: TODAY, kunjungan_id: ID }];
+    await expect(
+      getLaporan(fakeSupabase({ data: row }, { data: withOwn }).db, ID),
+    ).resolves.toMatchObject({ galeriPenuh: null });
+  });
+
+  it("skips the gallery check for sent reports and without consent, and fails generically", async () => {
+    const sent = fakeSupabase({ data: { ...row, status: "selesai" } });
+    await getLaporan(sent.db, ID);
+    expect(sent.queries).toHaveLength(1);
+    const noConsent = fakeSupabase({ data: { ...row, lansia: { ...row.lansia, setuju_difoto: false } } });
+    await getLaporan(noConsent.db, ID);
+    expect(noConsent.queries).toHaveLength(1);
+    await expect(
+      getLaporan(fakeSupabase({ data: row }, { error: { message: "x" } }).db, ID),
+    ).rejects.toThrow("Laporan kunjungan tidak dapat dimuat.");
+  });
+
   // Revisi 1 §3.1: the report header shows the lansia's newest photo.
   it("reads the lansia from v_lansia for its profile photo, without sending the path", async () => {
     expect(LAPORAN_COLUMNS).toContain(

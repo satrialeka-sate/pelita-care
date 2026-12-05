@@ -3,12 +3,12 @@ import { laporanSchema } from "@/lib/laporan-schema";
 import { firstErrors } from "@/lib/schema-utils";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
-import { getFotoUrl, mintaUploadUrl, withFotoUrl, sudahDiunggah, tambahFoto, thumbOf, UUID_PART, type UploadTarget } from "./foto";
+import { GALERI_MAX, getFotoUrl, mintaUploadUrl, withFotoUrl, sudahDiunggah, tambahFoto, thumbOf, UUID_PART, type UploadTarget } from "./foto";
 import { isUuid } from "./uuid";
 
 export const LAPORAN_COLUMNS =
   "id, tanggal, jam, status, rencana_kegiatan, kehadiran, kondisi, kegiatan_dilakukan, tekanan_darah, " +
-  "gula_darah, kebutuhan_baru, rekomendasi_prioritas, catatan_laporan, foto_lansia(path), " +
+  "gula_darah, kebutuhan_baru, rekomendasi_prioritas, catatan_laporan, ada_foto, foto_lansia(path), " +
   "lansia:v_lansia!lansia_id(id, nama_lengkap, prioritas, setuju_difoto, foto_path, foto_thumb_path), relawan_1:relawan_1_id(nama), relawan_2:relawan_2_id(nama)";
 
 /** One visit with its (draft) report, for /kunjungan/[id]/laporan (PRD 6.4). */
@@ -28,6 +28,13 @@ export type LaporanData = {
   catatan_laporan: string | null;
   /** 10-minute signed URL of the visit photo (gallery row with this kunjungan_id). */
   foto_url: string | null;
+  /** The report had a photo, even if it has since left the gallery (Revisi 1 §6.6). */
+  ada_foto: boolean;
+  /**
+   * Date of the oldest gallery photo when a new report photo would push it
+   * out (Revisi 1 §6.1 no. 4); null when there is room or nothing to warn about.
+   */
+  galeriPenuh: string | null;
   lansia: {
     id: string;
     nama_lengkap: string;
@@ -39,7 +46,7 @@ export type LaporanData = {
   relawan: string[];
 };
 
-type LaporanRow = Omit<LaporanData, "foto_url" | "relawan" | "lansia"> & {
+type LaporanRow = Omit<LaporanData, "foto_url" | "galeriPenuh" | "relawan" | "lansia"> & {
   lansia: Omit<LaporanData["lansia"], "foto_url"> & { foto_path: string | null; foto_thumb_path: string | null };
   foto_lansia: Array<{ path: string }>;
   relawan_1: { nama: string };
@@ -61,12 +68,31 @@ export async function getLaporan(
   const row = data as unknown as LaporanRow | null;
   if (!row || row.status === "dibatalkan") return null;
   const { foto_lansia, relawan_1, relawan_2, lansia, ...laporan } = row;
+  const editable = row.status === "terjadwal" && lansia.setuju_difoto;
   return {
     ...laporan,
+    galeriPenuh: editable ? await fotoTerdesak(db, lansia.id, id) : null,
     lansia: (await withFotoUrl(db, [lansia]))[0],
     foto_url: await getFotoUrl(db, foto_lansia[0]?.path ?? null),
     relawan: [relawan_1.nama, ...(relawan_2 ? [relawan_2.nama] : [])],
   };
+}
+
+/**
+ * The photo a new report photo would push out of a full gallery, by date.
+ * Replacing the report's own photo pushes nothing out.
+ */
+async function fotoTerdesak(db: Db, lansiaId: string, kunjunganId: string): Promise<string | null> {
+  const { data, error } = await db
+    .from("foto_lansia")
+    .select("tanggal_foto, kunjungan_id")
+    .eq("lansia_id", lansiaId)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  failIf(error, "Laporan kunjungan tidak dapat dimuat.");
+  const fotos = data ?? [];
+  if (fotos.length < GALERI_MAX || fotos.some((f) => f.kunjungan_id === kunjunganId)) return null;
+  return fotos[0].tanggal_foto;
 }
 
 export type SimpanLaporanResult =

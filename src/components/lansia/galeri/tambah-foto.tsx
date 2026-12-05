@@ -49,7 +49,8 @@ function Sheet({ label, children, onBatal }: { label: string; children: ReactNod
   );
 }
 
-function PeringatanPenuh({
+/** Warning before a new photo pushes the oldest out of a full gallery. */
+export function PeringatanPenuh({
   tanggal,
   onLanjut,
   onBatal,
