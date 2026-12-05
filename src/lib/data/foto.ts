@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { tanggalFotoSchema } from "@/lib/lansia-schema";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
-import { isUuid } from "./lansia";
+import { isUuid } from "./uuid";
 
 export const FOTO_BUCKET = "foto-lansia";
 /** PRD 9: photos are only reachable through a 10-minute signed URL. */
@@ -25,6 +25,39 @@ export async function getFotoUrl(
   // A missing photo must not break the detail page; the error text is not logged.
   if (error || !data) return null;
   return data.signedUrl;
+}
+
+/** Photo columns of v_lansia: the newest gallery photo (Revisi 1 §6.3). */
+export const FOTO_COLUMNS = "foto_path, foto_thumb_path, setuju_difoto";
+type FotoPaths = { foto_path: string | null; foto_thumb_path: string | null; setuju_difoto: boolean | null };
+export type WithFotoUrl<T> = Omit<T, "foto_path" | "foto_thumb_path"> & { foto_url: string | null };
+
+/** The file an avatar shows: the thumbnail, or the main photo from before thumbnails. */
+const avatarPath = (row: Partial<FotoPaths>) => {
+  const path = row.setuju_difoto ? (row.foto_thumb_path ?? row.foto_path) : null;
+  return path && SAFE_PATH.test(path) ? path : null;
+};
+
+/**
+ * Replaces each row's photo paths with a 10-minute signed URL of its
+ * thumbnail, all signed in one Storage call (Revisi 1 §3.3), so paths never
+ * reach the browser. No consent, no photo (PRD 8.10). A failed signature
+ * just shows the initials.
+ */
+export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[]): Promise<WithFotoUrl<T>[]> {
+  const paths = [...new Set(rows.map(avatarPath).filter((p): p is string => p !== null))];
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data } = await db.storage.from(FOTO_BUCKET).createSignedUrls(paths, FOTO_URL_SECONDS);
+    for (const { path, signedUrl, error } of data ?? []) if (path && signedUrl && !error) urls.set(path, signedUrl);
+  }
+  return rows.map((row) => {
+    const path = avatarPath(row);
+    const rest: Partial<FotoPaths> = { ...row };
+    delete rest.foto_path;
+    delete rest.foto_thumb_path;
+    return { ...(rest as Omit<T, "foto_path" | "foto_thumb_path">), foto_url: path ? (urls.get(path) ?? null) : null };
+  });
 }
 
 // ------------------------------------------------------------ uploads

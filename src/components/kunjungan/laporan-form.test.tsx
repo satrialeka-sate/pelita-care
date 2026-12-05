@@ -31,7 +31,13 @@ const laporan = (overrides: Partial<LaporanData> = {}): LaporanData => ({
   rekomendasi_prioritas: null,
   catatan_laporan: null,
   foto_url: null,
-  lansia: { id: "b0000000-0000-4000-8000-000000000001", nama_lengkap: "Siti Aminah", prioritas: "P1", setuju_difoto: true },
+  lansia: {
+    id: "b0000000-0000-4000-8000-000000000001",
+    nama_lengkap: "Siti Aminah",
+    prioritas: "P1",
+    setuju_difoto: true,
+    foto_url: null,
+  },
   relawan: ["Endah"],
   ...overrides,
 });
@@ -68,6 +74,13 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     setup({ laporan: laporan({ lansia: { ...laporan().lansia, prioritas: null } }) });
     expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
     expect(screen.getByText("SA").className).toContain("bg-input");
+  });
+
+  it("shows the lansia's photo in the visit card (Revisi 1 §3.1)", () => {
+    setup({ laporan: laporan({ lansia: { ...laporan().lansia, foto_url: "https://x/thumb" } }) });
+    const img = screen.getByTestId("kunjungan-ringkas").querySelector("img");
+    expect(img).toHaveAttribute("src", "https://x/thumb");
+    expect(img).toHaveClass("size-14", "rounded-xl");
   });
 
   it("asks for the condition only when the lansia was met", async () => {

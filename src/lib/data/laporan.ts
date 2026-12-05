@@ -3,13 +3,13 @@ import { laporanSchema } from "@/lib/laporan-schema";
 import { firstErrors } from "@/lib/schema-utils";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
-import { getFotoUrl, mintaUploadUrl, sudahDiunggah, tambahFoto, thumbOf, UUID_PART, type UploadTarget } from "./foto";
-import { isUuid } from "./lansia";
+import { getFotoUrl, mintaUploadUrl, withFotoUrl, sudahDiunggah, tambahFoto, thumbOf, UUID_PART, type UploadTarget } from "./foto";
+import { isUuid } from "./uuid";
 
 export const LAPORAN_COLUMNS =
   "id, tanggal, jam, status, rencana_kegiatan, kehadiran, kondisi, kegiatan_dilakukan, tekanan_darah, " +
   "gula_darah, kebutuhan_baru, rekomendasi_prioritas, catatan_laporan, foto_lansia(path), " +
-  "lansia:lansia_id(id, nama_lengkap, prioritas, setuju_difoto), relawan_1:relawan_1_id(nama), relawan_2:relawan_2_id(nama)";
+  "lansia:v_lansia!lansia_id(id, nama_lengkap, prioritas, setuju_difoto, foto_path, foto_thumb_path), relawan_1:relawan_1_id(nama), relawan_2:relawan_2_id(nama)";
 
 /** One visit with its (draft) report, for /kunjungan/[id]/laporan (PRD 6.4). */
 export type LaporanData = {
@@ -33,11 +33,14 @@ export type LaporanData = {
     nama_lengkap: string;
     prioritas: string | null;
     setuju_difoto: boolean;
+    /** Signed thumbnail URL of the newest photo (Revisi 1 §3.1). */
+    foto_url: string | null;
   };
   relawan: string[];
 };
 
-type LaporanRow = Omit<LaporanData, "foto_url" | "relawan"> & {
+type LaporanRow = Omit<LaporanData, "foto_url" | "relawan" | "lansia"> & {
+  lansia: Omit<LaporanData["lansia"], "foto_url"> & { foto_path: string | null; foto_thumb_path: string | null };
   foto_lansia: Array<{ path: string }>;
   relawan_1: { nama: string };
   relawan_2: { nama: string } | null;
@@ -57,9 +60,10 @@ export async function getLaporan(
   failIf(error, "Laporan kunjungan tidak dapat dimuat.");
   const row = data as unknown as LaporanRow | null;
   if (!row || row.status === "dibatalkan") return null;
-  const { foto_lansia, relawan_1, relawan_2, ...laporan } = row;
+  const { foto_lansia, relawan_1, relawan_2, lansia, ...laporan } = row;
   return {
     ...laporan,
+    lansia: (await withFotoUrl(db, [lansia]))[0],
     foto_url: await getFotoUrl(db, foto_lansia[0]?.path ?? null),
     relawan: [relawan_1.nama, ...(relawan_2 ? [relawan_2.nama] : [])],
   };

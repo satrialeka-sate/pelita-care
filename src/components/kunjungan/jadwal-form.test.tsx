@@ -20,6 +20,7 @@ const SITI: LansiaPilihan = {
   prioritas: "P1",
   patokan_rumah: "Sebelah Musholla Al-Ikhlas, pagar hijau",
   pic_relawan_id: ENDAH,
+  foto_url: null,
 };
 const HARTO: LansiaPilihan = {
   ...SITI,
@@ -81,6 +82,13 @@ describe("JadwalForm (PRD 6.2, Figma 2.1)", () => {
     expect(within(card).getByText("PC-RW03-0001 · RT –")).toBeInTheDocument();
     expect(within(card).getByText("Belum dinilai")).toBeInTheDocument();
     expect(within(card).getByText("SA").className).toContain("bg-input");
+  });
+
+  it("shows the lansia's photo as a 48 px square (Revisi 1 §3.1)", () => {
+    setup({ initialLansia: { ...SITI, foto_url: "https://x/thumb" } });
+    const img = screen.getByTestId("lansia-terpilih").querySelector("img");
+    expect(img).toHaveAttribute("src", "https://x/thumb");
+    expect(img).toHaveClass("size-12", "rounded-xl");
   });
 
   it("saves the schedule and opens the schedule on that date", async () => {
