@@ -6,6 +6,7 @@ import { CheckboxCard } from "@/components/ui/checkbox-card";
 import { DateInput, ReadonlyInput, SelectInput, TextareaInput, TextInput } from "@/components/ui/input";
 import type { RelawanOption } from "@/lib/data/relawan";
 import { hitungUsia } from "@/lib/format";
+import type { FotoBaru } from "@/lib/foto-olah";
 import type { LansiaDraft } from "@/lib/lansia-schema";
 import * as O from "@/lib/options";
 import { saranPrioritas } from "@/lib/saran-prioritas";
@@ -20,8 +21,8 @@ export type StepProps = {
   today: string;
   relawan: readonly RelawanOption[];
   /** Photo chosen in step 8; uploaded after the data is saved. */
-  foto: File | null;
-  setFoto: (file: File | null) => void;
+  foto: FotoBaru | null;
+  setFoto: (file: FotoBaru | null) => void;
   /** A photo is already stored (edit form). */
   adaFoto: boolean;
 };

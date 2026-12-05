@@ -17,6 +17,7 @@ import { cn } from "@/components/ui/cn";
 import { TextareaInput, TextInput } from "@/components/ui/input";
 import type { LaporanData, SimpanLaporanResult } from "@/lib/data/laporan";
 import { formatJam, initials } from "@/lib/format";
+import type { FotoBaru } from "@/lib/foto-olah";
 import { uploadFoto, type FotoActions } from "@/lib/foto-upload";
 import { jadwalHref, tanggalLengkap } from "@/lib/jadwal-query";
 import { emptyLaporan, laporanSchema, type LaporanDraft } from "@/lib/laporan-schema";
@@ -69,7 +70,7 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<"draf" | "kirim" | null>(null);
   const [saved, setSaved] = useState(false);
-  const [foto, setFoto] = useState<File | null>(null);
+  const [foto, setFoto] = useState<FotoBaru | null>(null);
   const [adaFoto, setAdaFoto] = useState(laporan.foto_url !== null);
   const [focusError, setFocusError] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -95,7 +96,7 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
     setFocusError(true);
   };
 
-  const upload = async (file: File) => {
+  const upload = async (file: FotoBaru) => {
     try {
       return await uploadFoto(fotoActions, laporan.id, file, laporan.tanggal);
     } catch {

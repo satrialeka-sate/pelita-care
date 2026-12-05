@@ -92,7 +92,7 @@ describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
     expect(latestFoto).toBe(OLAHAN);
     expect(latest.tanggal_foto).toBe(TODAY);
     expect(URL.createObjectURL).toHaveBeenCalledWith(OLAHAN.thumb);
-    expect(screen.getByRole("img", { name: "Pratinjau foto" })).toHaveAttribute("src", "blob:preview");
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toHaveAttribute("src", "blob:preview");
     expect(screen.getByLabelText("Tanggal Foto")).toHaveValue(TODAY);
   });
 
@@ -112,7 +112,7 @@ describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
   it("removes the chosen photo", async () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
     await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
-    await userEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Hapus foto" }));
     expect(latestFoto).toBeNull();
     expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
   });

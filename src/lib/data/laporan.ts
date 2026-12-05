@@ -1,11 +1,9 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { checkFoto, fotoExt } from "@/lib/foto-rules";
 import { laporanSchema } from "@/lib/laporan-schema";
 import { firstErrors } from "@/lib/schema-utils";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
-import { FOTO_BUCKET, getFotoUrl, tambahFoto } from "./foto";
+import { getFotoUrl, mintaUploadUrl, sudahDiunggah, tambahFoto, thumbOf, UUID_PART, type UploadTarget } from "./foto";
 import { isUuid } from "./lansia";
 
 export const LAPORAN_COLUMNS =
@@ -145,32 +143,15 @@ async function photoState(db: Db, id: string): Promise<PhotoState | Refusal> {
 
 const folderOf = (id: string) => `kunjungan/${id}`;
 
-/** A one-time signed upload URL; the server picks kunjungan/<id>/<uuid>.<ext>. */
-export async function mintaUploadFotoKunjungan(
-  db: Db,
-  id: string,
-  type: string,
-): Promise<{ ok: true; path: string; signedUrl: string } | Refusal> {
+/** A new photo for the visit report, in kunjungan/<id>/ (see mintaUploadUrl). */
+export async function mintaUploadFotoKunjungan(db: Db, id: string): Promise<UploadTarget | Refusal> {
   if (!isUuid(id)) return NOT_FOUND;
-  const ext = fotoExt(type);
-  if (!ext) return { ok: false, error: checkFoto({ type, size: 1 }) as string };
-
   const state = await photoState(db, id);
   if ("ok" in state) return state;
-
-  const path = `${folderOf(id)}/${randomUUID()}.${ext}`;
-  const { data, error } = await db.storage
-    .from(FOTO_BUCKET)
-    .createSignedUploadUrl(path);
-  if (error || !data) throw new DataError(UPLOAD_FAILED);
-  return { ok: true, path, signedUrl: data.signedUrl };
+  return mintaUploadUrl(db, folderOf(id));
 }
 
-const UUID_PART =
-  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const ISSUED_PATH = new RegExp(
-  `^kunjungan/(${UUID_PART})/(${UUID_PART}\\.(?:jpg|png|webp))$`,
-);
+const ISSUED_PATH = new RegExp(`^kunjungan/(${UUID_PART})/(${UUID_PART})\\.jpg$`);
 
 /**
  * Records an uploaded photo: an issued path for this visit that exists. It
@@ -185,21 +166,18 @@ export async function simpanFotoKunjungan(
   if (!isUuid(id)) return NOT_FOUND;
   const match = ISSUED_PATH.exec(path);
   if (match?.[1] !== id) return { ok: false, error: "Foto tidak valid." };
-  const fileName = match[2];
+  const name = match[2];
 
   const state = await photoState(db, id);
   if ("ok" in state) return state;
 
-  const listed = await db.storage
-    .from(FOTO_BUCKET)
-    .list(folderOf(id), { search: fileName });
-  if (listed.error || !listed.data?.some((f) => f.name === fileName))
+  if (!(await sudahDiunggah(db, folderOf(id), name)))
     return { ok: false, error: UPLOAD_FAILED };
 
   await tambahFoto(db, {
     lansiaId: state.lansia_id,
     path,
-    thumbPath: null,
+    thumbPath: thumbOf(path),
     tanggal: state.tanggal,
     kunjunganId: id,
   });

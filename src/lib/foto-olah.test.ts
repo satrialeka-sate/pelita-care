@@ -19,14 +19,10 @@ beforeEach(() => {
   vi.stubGlobal("createImageBitmap", decode);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
     if (contextNull) return null;
-    const canvas = this;
     const ctx = {
       fillStyle: "",
       fillRect: vi.fn(),
-      drawImage: (...args: unknown[]) => {
-        (canvas as unknown as { _draw: unknown[] })._draw = args.slice(1);
-        (canvas as unknown as { _fill: string })._fill = ctx.fillStyle;
-      },
+      drawImage: (...args: unknown[]) => Object.assign(this, { _draw: args.slice(1), _fill: ctx.fillStyle }),
     };
     return ctx as unknown as CanvasRenderingContext2D;
   } as never);

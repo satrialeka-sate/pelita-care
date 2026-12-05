@@ -17,8 +17,8 @@ export async function simpanLansiaAction(draft: unknown, id?: string): Promise<S
 }
 
 /** One-time signed upload URL for a photo of this lansia (#57). */
-export async function mintaUploadFotoAction(id: string, type: string) {
-  return mintaUploadFoto(getDb(), String(id), String(type));
+export async function mintaUploadFotoAction(id: string) {
+  return mintaUploadFoto(getDb(), String(id));
 }
 
 /** Records a photo uploaded through mintaUploadFotoAction. */
