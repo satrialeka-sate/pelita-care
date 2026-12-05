@@ -1,3 +1,5 @@
+import type { LansiaDraft } from "./lansia-schema";
+
 // Revisi 1 §5.2: a lansia is "complete" when these nine fields are filled
 // (the ones that used to be required). The same rule lives in SQL as
 // v_lansia.data_lengkap; kelengkapan.test.ts keeps the two in step.
@@ -26,4 +28,10 @@ export function cekKelengkapan(data: KelengkapanData): { lengkap: boolean; kuran
     key === "ada_kontak_1" ? !data.ada_kontak_1 : !data[key]?.trim(),
   ).map(({ label, langkah }) => ({ label, langkah }));
   return { lengkap: kurang.length === 0, kurang };
+}
+
+/** The same check on a form draft: contact 1 counts once anything is typed in it. */
+export function kelengkapanDraft(draft: LansiaDraft) {
+  const k1 = draft.kontak_1;
+  return cekKelengkapan({ ...draft, ada_kontak_1: Boolean(`${k1.nama}${k1.hubungan}${k1.no_hp}`.trim()) });
 }
