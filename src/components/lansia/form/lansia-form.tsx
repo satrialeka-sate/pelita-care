@@ -37,6 +37,7 @@ export type LansiaFormProps = {
 
 const SAVE_FAILED = "Data belum tersimpan. Periksa koneksi lalu coba lagi.";
 const FOTO_FAILED = "Foto gagal diunggah.";
+const FOTO_GAGAL = "Data tersimpan, tapi foto gagal diunggah. Coba lagi dari Detail Lansia.";
 const BACK_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface text-navy shadow-sm " +
   "focus-visible:outline-2 focus-visible:outline-primary";
@@ -140,7 +141,7 @@ export function LansiaForm({
         setSavedId(result.id);
         const fotoError = foto && draft.setuju_difoto ? await upload(result.id, foto) : null;
         if (fotoError) {
-          showErrors({ foto: `Data sudah tersimpan, tetapi foto belum: ${fotoError}` }, STEP_COUNT);
+          showErrors({ foto: FOTO_GAGAL }, 1);
           setSaving(false);
           return;
         }
@@ -162,7 +163,7 @@ export function LansiaForm({
       const found = firstErrors(checked.error);
       return showErrors(found, stepOfField(Object.keys(found)[0]));
     }
-    if (foto && !draft.tanggal_foto.trim()) return showErrors({ tanggal_foto: "Isi tanggal foto" }, STEP_COUNT);
+    if (foto && !draft.tanggal_foto.trim()) return showErrors({ tanggal_foto: "Isi tanggal foto" }, 1);
     const { kurang } = kelengkapanDraft(draft);
     if (kurang.length > 0) return setKonfirmasi({ kurang, tanyaPersetujuan: !draft.setuju_didata });
     void save();

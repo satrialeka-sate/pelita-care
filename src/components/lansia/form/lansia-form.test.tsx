@@ -59,8 +59,9 @@ function setup(props: Partial<LansiaFormProps> = {}) {
 
 const jpeg = () => new File([new Uint8Array(2000)], "foto.jpg", { type: "image/jpeg" });
 const pickFoto = () => userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
+const FOTO_GAGAL = "Data tersimpan, tapi foto gagal diunggah. Coba lagi dari Detail Lansia.";
 
-describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
+describe("LansiaForm photo upload (Revisi 1 §6.5: step 1, uploaded after saving)", () => {
   beforeEach(() => {
     sessionStorage.clear();
     push.mockClear();
@@ -70,8 +71,8 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
   it("uploads the chosen photo after the data is saved, then confirms", async () => {
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     const { action, fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
-    await goToStep(8);
     await pickFoto();
+    await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
     expect(action).toHaveBeenCalledOnce();
@@ -91,35 +92,37 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
 
   it("requires a photo date once a photo is chosen", async () => {
     const { action } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
-    await goToStep(8);
     await pickFoto();
     await userEvent.clear(screen.getByLabelText("Tanggal Foto"));
+    await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Isi tanggal foto");
+    expect(screen.getByLabelText("Tanggal Foto")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
   });
 
   it("treats a crashing photo action as a failed upload", async () => {
     const { fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
     fotoActions.minta.mockRejectedValueOnce(new Error("network"));
-    await goToStep(8);
     await pickFoto();
+    await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("foto belum: Foto gagal diunggah.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(FOTO_GAGAL);
   });
 
   it("keeps the saved data when the upload fails and retries as an update", async () => {
     const { action, fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
     fotoActions.minta.mockResolvedValueOnce({ ok: false, error: "Foto gagal diunggah." });
-    await goToStep(8);
     await pickFoto();
+    await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Data sudah tersimpan, tetapi foto belum: Foto gagal diunggah.",
-    );
+    // Shown next to the photo, on step 1.
+    expect(await screen.findByRole("alert")).toHaveTextContent(FOTO_GAGAL);
+    expect(screen.getByLabelText("Ganti")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
 
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(action).toHaveBeenLastCalledWith(expect.anything(), ID);
@@ -345,6 +348,19 @@ describe("Simpan Sekarang", () => {
     setup({ initialDraft: validDraft() });
     await goToStep(8);
     expect(screen.queryByRole("button", { name: "Simpan Sekarang" })).not.toBeInTheDocument();
+  });
+
+  // Revisi 1 §6.5: the photo is uploaded after a quick save too.
+  it("uploads the chosen photo after saving now", async () => {
+    const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    const { fotoActions } = setup({ initialDraft: validDraft({ setuju_difoto: true }) });
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+    await pickFoto();
+    await userEvent.click(simpanSekarang());
+    await userEvent.click(within(sheet()).getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
+    expect(fotoActions.simpan).toHaveBeenCalledWith(ID, FOTO_PATH, TODAY);
+    put.mockRestore();
   });
 
   it("asks for confirmation listing the empty fields, with optional consent", async () => {
