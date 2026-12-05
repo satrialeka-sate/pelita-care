@@ -197,14 +197,16 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(page).toHaveURL(/\/database\/lansia\/[0-9a-f-]{36}$/);
     const detailUrl = page.url();
     await page.getByRole("link", { name: "Perbarui Data" }).click();
-    for (let i = 0; i < 7; i++) await lanjut(page);
-    await stepTitle(page, "Foto & Persetujuan");
+    await stepTitle(page, "Identitas & Status");
 
+    // Revisi 1 §6.5: the photo is on step 1, behind its own consent box.
     const upload = page.getByLabel("Galeri", { exact: true });
     await expect(upload).toBeDisabled();
-    await page.getByRole("checkbox", { name: "Setuju difoto" }).check();
+    await page.getByRole("checkbox", { name: "Lansia atau wali setuju difoto" }).check();
     await upload.setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG_1X1 });
     await expect(page.getByRole("img", { name: "Pratinjau foto" })).toBeVisible();
+    for (let i = 0; i < 7; i++) await lanjut(page);
+    await expect(page.getByRole("checkbox", { name: "Setuju difoto" })).toBeChecked();
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
     await openProfile(page);

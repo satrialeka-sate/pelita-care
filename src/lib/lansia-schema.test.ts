@@ -340,10 +340,13 @@ describe("step 8 · Foto & Persetujuan", () => {
     expect(errorsOf(8, validDraft({ setuju_didata: false }))).toEqual({});
   });
 
-  it("does not accept a photo date in the future", () => {
-    expect(errorsOf(8, validDraft({ tanggal_foto: "2026-12-03" }))).toEqual({
+  // Revisi 1 §6.5: the photo and its date moved to step 1.
+  it("does not accept a photo date in the future, on step 1", () => {
+    expect(errorsOf(1, validDraft({ tanggal_foto: "2026-12-03" }))).toEqual({
       tanggal_foto: "Tanggal foto tidak boleh di masa depan",
     });
+    expect(stepOfField("tanggal_foto")).toBe(1);
+    expect(stepOfField("setuju_difoto")).toBe(8);
   });
 });
 
