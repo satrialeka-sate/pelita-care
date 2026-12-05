@@ -24,7 +24,7 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
   test("shows the eight groups in PRD order", async ({ page }) => {
     await page.goto(SITI);
     // allTextContents() does not wait for streamed content
-    await expect(page.getByRole("heading", { level: 2, name: "Foto Terakhir" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Foto", exact: true })).toBeVisible();
     const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
     expect(headings.slice(1)).toEqual([
       "Prioritas Pelayanan",
@@ -35,7 +35,7 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
       "Kebutuhan",
       "Ekonomi & Bantuan",
       "Catatan Terbatas",
-      "Foto Terakhir",
+      "Foto",
     ]);
   });
 
@@ -56,7 +56,7 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(kebutuhan).toContainText("Makan siang setiap hari");
     const ekonomi = page.getByRole("region", { name: "Ekonomi & Bantuan" });
     await expect(ekonomi).toContainText("< Rp1 juta");
-    await expect(page.getByText("Belum ada foto")).toBeVisible();
+    await expect(page.getByTestId("hero-foto")).toContainText("Belum ada izin foto");
   });
 
   test("non-P1 priority card is not pink", async ({ page }) => {
