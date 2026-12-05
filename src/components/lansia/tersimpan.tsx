@@ -4,10 +4,9 @@ import { Check, Clock } from "lucide-react";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { buttonClasses } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { cn } from "@/components/ui/cn";
-import { initials, rtLabel } from "@/lib/format";
+import { rtLabel } from "@/lib/format";
 import type { IsianKurang } from "@/lib/kelengkapan";
-import { avatarColor } from "./lansia-card";
+import { LansiaAvatar } from "./lansia-avatar";
 
 export type LansiaRingkas = {
   id: string;
@@ -16,6 +15,8 @@ export type LansiaRingkas = {
   rt: string | null;
   rw: string;
   prioritas: string | null;
+  /** Signed thumbnail URL of the newest photo (Revisi 1 §3.1). */
+  foto_url: string | null;
   /** Empty fields (Revisi 1 §5.2); none means complete. */
   kurang: IsianKurang[];
 };
@@ -53,15 +54,7 @@ export function DataTersimpan({ lansia }: { lansia: LansiaRingkas }) {
         aria-labelledby={cardId}
         className="flex items-center gap-4 rounded-3xl bg-surface p-4 shadow-sm"
       >
-        <span
-          aria-hidden
-          className={cn(
-            "flex size-14 shrink-0 items-center justify-center rounded-full text-label",
-            avatarColor(lansia.prioritas),
-          )}
-        >
-          {initials(lansia.nama_lengkap)}
-        </span>
+        <LansiaAvatar nama={lansia.nama_lengkap} prioritas={lansia.prioritas} fotoUrl={lansia.foto_url} size="md" />
         <div className="flex min-w-0 flex-col items-start gap-1">
           <h2 id={cardId} className="w-full truncate text-h3 text-navy">
             {lansia.nama_lengkap}

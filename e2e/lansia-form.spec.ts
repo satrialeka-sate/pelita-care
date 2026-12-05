@@ -214,6 +214,13 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     // The private file really loads through its signed URL.
     await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
 
+    // Revisi 1 §3.1: the list card shows the thumbnail, square, instead of initials.
+    await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
+    const thumb = page.getByRole("link", { name: new RegExp(NAMA) }).locator("img");
+    await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+    await expect(thumb).toHaveClass(/rounded-xl/);
+    await page.goto(detailUrl);
+
     await page.getByRole("link", { name: "Perbarui Data" }).click();
     for (let i = 0; i < 7; i++) await lanjut(page);
     await page.getByRole("checkbox", { name: "Setuju difoto" }).uncheck();

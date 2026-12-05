@@ -3,9 +3,9 @@ import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import type { LansiaDetail } from "@/lib/data/lansia";
-import { formatTanggal, initials, usiaLabel } from "@/lib/format";
+import { formatTanggal, usiaLabel } from "@/lib/format";
 import { fieldByColumn, optionLabel } from "@/lib/lansia-fields";
-import { avatarColor } from "../lansia-card";
+import { LansiaAvatar } from "../lansia-avatar";
 
 // Same labels (and legacy-value fallback) as the rest of the app.
 const label = (column: "status" | "jenis_kelamin", value: string | null) =>
@@ -19,12 +19,8 @@ export function ProfileCard({ lansia }: { lansia: LansiaDetail }) {
   return (
     <section aria-label="Profil" className="flex flex-col gap-4 rounded-3xl bg-surface p-4 shadow-sm">
       <div className="flex items-center gap-4">
-        <span
-          aria-hidden
-          className={cn("flex size-20 shrink-0 items-center justify-center rounded-full text-h2", avatarColor(lansia.prioritas))}
-        >
-          {initials(lansia.nama_lengkap)}
-        </span>
+        {/* The large photo comes with the detail hero (Revisi 1 §3.2, #96). */}
+        <LansiaAvatar nama={lansia.nama_lengkap} prioritas={lansia.prioritas} fotoUrl={null} size="lg" />
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <h2 className="text-h2 text-navy">{lansia.nama_lengkap}</h2>
           {lansia.nama_panggilan && <p className="text-body-s text-text-2">Panggilan: {lansia.nama_panggilan}</p>}
