@@ -2,35 +2,33 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AVATAR_COLOR } from "@/components/lansia/lansia-card";
+import { avatarColor } from "@/components/lansia/lansia-card";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { cn } from "@/components/ui/cn";
 import { TextInput } from "@/components/ui/input";
 import type { LansiaPilihan } from "@/lib/data/kunjungan";
-import { initials } from "@/lib/format";
-import type { Prioritas } from "@/lib/options";
+import { initials, rtLabel } from "@/lib/format";
 
 const DEBOUNCE_MS = 300;
 
 type Hasil = { status: "idle" } | { status: "ok"; items: LansiaPilihan[] } | { status: "error" };
 
 function LansiaRow({ lansia }: { lansia: LansiaPilihan }) {
-  const prioritas = lansia.prioritas as Prioritas;
   return (
     <>
       <span
         aria-hidden
         className={cn(
           "flex size-12 shrink-0 items-center justify-center rounded-full text-label",
-          AVATAR_COLOR[prioritas],
+          avatarColor(lansia.prioritas),
         )}
       >
         {initials(lansia.nama_lengkap)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
         <span className="truncate text-h3 text-navy">{lansia.nama_lengkap}</span>
-        <span className="text-body-s text-text-2">{`${lansia.kode} · RT ${lansia.rt}`}</span>
-        <BadgePrioritas prioritas={prioritas} />
+        <span className="text-body-s text-text-2">{`${lansia.kode} · ${rtLabel(lansia.rt)}`}</span>
+        <BadgePrioritas prioritas={lansia.prioritas} />
       </span>
     </>
   );

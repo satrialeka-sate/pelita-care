@@ -3,6 +3,7 @@ import {
   emptyDraft,
   firstErrors,
   lansiaSchema,
+  parseLangkah,
   normalizePhone,
   STEP_COUNT,
   stepOfField,
@@ -384,5 +385,13 @@ describe("stepOfField (jump to the step of a server-side error)", () => {
   it("sends unknown keys and root errors to the last step", () => {
     expect(stepOfField("form")).toBe(STEP_COUNT);
     expect(stepOfField("tidak_ada")).toBe(STEP_COUNT);
+  });
+});
+
+describe("parseLangkah (?langkah= on the edit page)", () => {
+  it("accepts steps 1-8 and ignores anything else", () => {
+    expect(parseLangkah("4")).toBe(4);
+    expect(parseLangkah(["8", "2"])).toBe(8);
+    for (const bad of [undefined, "", "0", "9", "2.5", "x"]) expect(parseLangkah(bad)).toBeUndefined();
   });
 });

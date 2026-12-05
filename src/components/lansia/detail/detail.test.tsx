@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { lansiaDetail } from "@/test/fixtures";
 import { DetailSectionCard } from "./detail-section-card";
+import { KelengkapanCard } from "./kelengkapan-card";
 import { NoteCard } from "./note-card";
 import { PhotoCard } from "./photo-card";
 import { PriorityCard } from "./priority-card";
@@ -33,6 +34,11 @@ describe("DetailSectionCard", () => {
     render(<DetailSectionCard section={section} />);
     expect(screen.getAllByLabelText("Disamarkan")).toHaveLength(1);
     expect(screen.getAllByLabelText("Terverifikasi")).toHaveLength(1);
+  });
+
+  it("shows empty values in grey", () => {
+    render(<DetailSectionCard section={{ ...section, rows: [{ label: "NIK", value: "Belum diisi", tone: "muted" }] }} />);
+    expect(screen.getByText("Belum diisi").className).toContain("text-text-2");
   });
 
   it("shows danger values in red", () => {
@@ -88,6 +94,15 @@ describe("ProfileCard", () => {
     expect(screen.getByText("Pindah")).toBeInTheDocument();
     expect(screen.getByText("—").nextSibling).toHaveTextContent("Usia");
   });
+
+  // Revisi 1 §5.5
+  it("shows dashes, a grey avatar and 'Belum dinilai' for empty gender, RT and priority", () => {
+    render(<ProfileCard lansia={lansiaDetail({ usia: null, jenis_kelamin: null, rt: null, prioritas: null })} />);
+    expect(screen.getByText("Jenis kelamin").previousSibling).toHaveTextContent("—");
+    expect(screen.getByText("–/03")).toBeInTheDocument();
+    expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
+    expect(screen.getByText("SA").className).toContain("bg-input");
+  });
 });
 
 describe("PriorityCard", () => {
@@ -104,6 +119,12 @@ describe("PriorityCard", () => {
     expect(screen.getByRole("region").className).toContain("bg-p1-bg");
     rerender(<PriorityCard lansia={lansiaDetail({ prioritas: "P3" })} />);
     expect(screen.getByRole("region").className).not.toContain("bg-p1-bg");
+  });
+
+  it("reads 'Belum dinilai' and 'Belum diisi' without priority and reason", () => {
+    render(<PriorityCard lansia={lansiaDetail({ prioritas: null, alasan_prioritas: null })} />);
+    expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
+    expect(screen.getByText("Belum diisi").className).toContain("text-text-2");
   });
 
   it("shows dashes when no PIC or visit yet", () => {
@@ -137,5 +158,44 @@ describe("PhotoCard", () => {
     render(<PhotoCard url={null} tanggal={null} nama="Siti Aminah" />);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("Belum ada foto")).toBeInTheDocument();
+  });
+});
+
+// Revisi 1 §5.5: yellow box listing what is missing, each item opening its step.
+describe("KelengkapanCard", () => {
+  const ID = "b0000000-0000-4000-8000-000000000001";
+  const ubah = (langkah: number) => `/database/lansia/${ID}/ubah?langkah=${langkah}`;
+
+  it("renders nothing for complete data with consent recorded", () => {
+    const { container } = render(<KelengkapanCard lansia={lansiaDetail({ setuju_didata: true })} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("lists the empty fields with links to their step and a Lengkapi Data button", () => {
+    render(
+      <KelengkapanCard
+        lansia={lansiaDetail({ setuju_didata: true, alamat: null, rt: null, prioritas: null, alasan_prioritas: null, kontak: [] })}
+      />,
+    );
+    const box = screen.getByRole("region", { name: "Data belum lengkap · 5 isian kosong" });
+    expect(box.className).toContain("bg-p3-bg");
+    const items = within(box).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["Alamat lengkap", "RT", "Kontak darurat 1", "Prioritas", "Alasan prioritas"]);
+    expect(within(box).getByRole("link", { name: "Kontak darurat 1" })).toHaveAttribute("href", ubah(3));
+    expect(within(box).getByRole("link", { name: "Lengkapi Data" })).toHaveAttribute("href", ubah(2));
+    expect(within(box).queryByText(/Persetujuan didata/)).not.toBeInTheDocument();
+  });
+
+  it("notes missing consent inside the same box, not counted as an empty field", () => {
+    render(<KelengkapanCard lansia={lansiaDetail({ setuju_didata: false, rt: null })} />);
+    const box = screen.getByRole("region", { name: "Data belum lengkap · 1 isian kosong" });
+    expect(within(box).getByRole("link", { name: "Persetujuan didata belum dicatat" })).toHaveAttribute("href", ubah(8));
+  });
+
+  it("shows the consent note on its own when the data is complete", () => {
+    render(<KelengkapanCard lansia={lansiaDetail({ setuju_didata: false })} />);
+    const box = screen.getByRole("region", { name: "Persetujuan didata belum dicatat" });
+    expect(within(box).getByRole("link", { name: "Catat Persetujuan" })).toHaveAttribute("href", ubah(8));
+    expect(within(box).queryByRole("list")).not.toBeInTheDocument();
   });
 });

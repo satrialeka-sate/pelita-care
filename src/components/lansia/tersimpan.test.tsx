@@ -33,6 +33,13 @@ describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
     expect(card).toHaveTextContent("P1 · Sangat Tinggi");
   });
 
+  it("shows 'RT –' and 'Belum dinilai' for a lansia saved without them", () => {
+    render(<DataTersimpan lansia={{ ...siti, rt: null, prioritas: null }} />);
+    const card = screen.getByRole("region", { name: "Siti Aminah" });
+    expect(card).toHaveTextContent("RT – · RW 03");
+    expect(card).toHaveTextContent("Belum dinilai");
+  });
+
   it("asks for a visit within 1-2 days for P1", () => {
     render(<DataTersimpan lansia={siti} />);
     expect(screen.getByRole("note")).toHaveTextContent("Langkah berikutnyaJadwalkan kunjungan dalam 1–2 hari.");

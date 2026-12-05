@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { DataError } from "./errors";
-import { countActiveByPrioritas, getLansiaDetail, getLansiaList, getLansiaRingkas } from "./lansia";
+import { countActiveByPrioritas, countBelumLengkap, getLansiaDetail, getLansiaList, getLansiaRingkas } from "./lansia";
 
 const row = { id: "b1", kode: "PC-RW03-0001", nama_lengkap: "Siti Aminah", prioritas: "P1" };
 
@@ -11,16 +11,16 @@ describe("getLansiaList (PRD 5.3)", () => {
     await expect(getLansiaList(db)).resolves.toEqual([row]);
     expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "select")[0][0]).toBe(
-      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status",
+      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap",
     );
   });
 
-  it("shows only active lansia by default, sorted P1->P4 then name A-Z", async () => {
+  it("shows only active lansia by default, sorted P1->P4, Belum dinilai, then name A-Z", async () => {
     const { db, callsOf } = fakeSupabase({ data: [] });
     await getLansiaList(db);
     expect(callsOf(0, "eq")).toEqual([["status", "aktif"]]);
     expect(callsOf(0, "order")).toEqual([
-      ["prioritas", { ascending: true }],
+      ["prioritas", { ascending: true, nullsFirst: false }],
       ["nama_lengkap", { ascending: true }],
     ]);
   });
@@ -63,6 +63,35 @@ describe("getLansiaList (PRD 5.3)", () => {
     expect((err as DataError).message).toBe("Data lansia tidak dapat dimuat.");
     expect((err as DataError).code).toBe("23505");
     expect(String(err)).not.toContain("9999010101450001");
+  });
+});
+
+describe("Belum lengkap (Revisi 1 §5.5)", () => {
+  it("filters the list on v_lansia.data_lengkap", async () => {
+    const { db, callsOf } = fakeSupabase({ data: [] });
+    await getLansiaList(db, { belumLengkap: true });
+    expect(callsOf(0, "eq")).toEqual([
+      ["status", "aktif"],
+      ["data_lengkap", false],
+    ]);
+  });
+
+  it("counts active incomplete lansia head-only", async () => {
+    const { db, queries, callsOf } = fakeSupabase({ count: 3 });
+    await expect(countBelumLengkap(db)).resolves.toBe(3);
+    expect(queries[0].table).toBe("v_lansia");
+    expect(callsOf(0, "select")[0]).toEqual(["id", { count: "exact", head: true }]);
+    expect(callsOf(0, "eq")).toEqual([
+      ["status", "aktif"],
+      ["data_lengkap", false],
+    ]);
+  });
+
+  it("treats a missing count as zero and hides database errors", async () => {
+    await expect(countBelumLengkap(fakeSupabase({ count: null }).db)).resolves.toBe(0);
+    await expect(countBelumLengkap(fakeSupabase({ error: { message: "boom" } }).db)).rejects.toThrow(
+      "Jumlah lansia tidak dapat dimuat.",
+    );
   });
 });
 

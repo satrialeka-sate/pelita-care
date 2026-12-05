@@ -218,6 +218,13 @@ describe("LansiaForm (PRD 5.5)", () => {
     for (const radio of screen.getAllByRole("radio", { name: /^P[1-4]/ })) expect(radio).not.toBeChecked();
   });
 
+  // Revisi 1 §5.5: links from the detail page open the step of a missing field.
+  it("opens on the requested step, even over a stored step", async () => {
+    sessionStorage.setItem(`pelita:lansia-form:${ID}`, JSON.stringify({ v: 1, step: 2, draft: {} }));
+    setup({ id: ID, initialDraft: validDraft(), initialStep: 4 });
+    await waitFor(() => expect(stepTitle()).toBe("Kesehatan"));
+  });
+
   it("keeps a priority already chosen", async () => {
     setup({ initialDraft: validDraft({ prioritas: "P4" }) });
     await goToStep(7);

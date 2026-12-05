@@ -8,6 +8,7 @@ import { getLansiaDetail } from "@/lib/data/lansia";
 import { getActiveRelawan } from "@/lib/data/relawan";
 import { todayJakarta } from "@/lib/format";
 import { draftFromDetail } from "@/lib/lansia-draft";
+import { parseLangkah } from "@/lib/lansia-schema";
 import { getDb } from "@/lib/supabase/server";
 import { mintaUploadFotoAction, simpanFotoAction, simpanLansiaAction } from "../../actions";
 import { FormSkeleton } from "../../form-skeleton";
@@ -15,17 +16,19 @@ import { FormSkeleton } from "../../form-skeleton";
 // Generic title: a person's name in the tab title would end up in history.
 export const metadata: Metadata = { title: "Ubah Data Lansia · Pelita Care" };
 
-export default function UbahLansiaPage({ params }: PageProps<"/database/lansia/[id]/ubah">) {
+type Props = PageProps<"/database/lansia/[id]/ubah">;
+
+export default function UbahLansiaPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<FormSkeleton />}>
-      <UbahForm params={params} />
+      <UbahForm params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function UbahForm({ params }: { params: PageProps<"/database/lansia/[id]/ubah">["params"] }) {
+async function UbahForm({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   await connection();
-  const { id } = await params;
+  const [{ id }, { langkah }] = await Promise.all([params, searchParams]);
   const db = getDb();
   const [lansia, relawan] = await Promise.all([getLansiaDetail(db, id), getActiveRelawan(db)]);
   if (!lansia) notFound();
@@ -53,6 +56,7 @@ async function UbahForm({ params }: { params: PageProps<"/database/lansia/[id]/u
       action={simpanLansiaAction}
       fotoActions={{ minta: mintaUploadFotoAction, simpan: simpanFotoAction }}
       adaFoto={Boolean(lansia.foto_path)}
+      initialStep={parseLangkah(langkah)}
     />
   );
 }

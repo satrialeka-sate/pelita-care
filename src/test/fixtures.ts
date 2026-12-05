@@ -52,6 +52,7 @@ export function lansiaDetail(overrides: Partial<LansiaDetail> = {}): LansiaDetai
     foto_path: null,
     tanggal_foto: null,
     setuju_didata: true,
+    data_lengkap: true,
     setuju_difoto: false,
     setuju_kontak: true,
     pemberi_persetujuan: "wali",

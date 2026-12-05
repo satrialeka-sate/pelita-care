@@ -13,6 +13,8 @@ export const PRIORITAS = [
 
 export type Prioritas = (typeof PRIORITAS)[number]["value"];
 
+export const isPrioritas = (value: unknown): value is Prioritas => PRIORITAS.some((p) => p.value === value);
+
 export function prioritasLabel(value: Prioritas): string {
   const item = PRIORITAS.find((p) => p.value === value)!;
   return `${item.value} · ${item.label}`;

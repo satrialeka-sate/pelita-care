@@ -14,8 +14,8 @@ export type LansiaPilihan = {
   id: string;
   kode: string;
   nama_lengkap: string;
-  rt: string;
-  prioritas: string;
+  rt: string | null;
+  prioritas: string | null;
   patokan_rumah: string | null;
   pic_relawan_id: string | null;
 };
@@ -40,7 +40,7 @@ export async function cariLansia(db: Db, text: string): Promise<LansiaPilihan[]>
     .select(PILIHAN_COLUMNS)
     .eq("status", "aktif")
     .or(filter)
-    .order("prioritas", { ascending: true })
+    .order("prioritas", { ascending: true, nullsFirst: false })
     .order("nama_lengkap", { ascending: true })
     .limit(SEARCH_LIMIT);
   failIf(error, LOAD_FAILED);
@@ -82,8 +82,8 @@ export type JadwalItem = {
   lansia: {
     id: string;
     nama_lengkap: string;
-    rt: string;
-    prioritas: string;
+    rt: string | null;
+    prioritas: string | null;
     patokan_rumah: string | null;
     /** Emergency contact 1, for the Telepon button. */
     telepon: string | null;

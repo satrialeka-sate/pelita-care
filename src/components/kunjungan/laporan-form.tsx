@@ -4,7 +4,7 @@ import { Activity, Camera, ClipboardCheck, Gift, Heart, Star, UserRound } from "
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AVATAR_COLOR } from "@/components/lansia/lansia-card";
+import { avatarColor } from "@/components/lansia/lansia-card";
 import { ChipGroup, MultiChipGroup, OptionGroup } from "@/components/lansia/form/choice-groups";
 import { FormCard } from "@/components/lansia/form/form-card";
 import { FotoField } from "@/components/lansia/form/foto-field";
@@ -26,7 +26,6 @@ import {
   KEHADIRAN,
   KONDISI_KUNJUNGAN,
   REKOMENDASI_PRIORITAS,
-  type Prioritas,
 } from "@/lib/options";
 import { firstErrors } from "@/lib/schema-utils";
 
@@ -40,12 +39,11 @@ const SAVE_FAILED = "Laporan belum tersimpan. Periksa koneksi lalu coba lagi.";
 const FOTO_FAILED = "Foto gagal diunggah.";
 
 function KunjunganRingkas({ laporan }: { laporan: LaporanData }) {
-  const prioritas = laporan.lansia.prioritas as Prioritas;
   return (
     <div data-testid="kunjungan-ringkas" className="flex items-center gap-4 rounded-3xl bg-surface p-4 shadow-sm">
       <span
         aria-hidden
-        className={cn("flex size-14 shrink-0 items-center justify-center rounded-full text-label", AVATAR_COLOR[prioritas])}
+        className={cn("flex size-14 shrink-0 items-center justify-center rounded-full text-label", avatarColor(laporan.lansia.prioritas))}
       >
         {initials(laporan.lansia.nama_lengkap)}
       </span>
@@ -53,7 +51,7 @@ function KunjunganRingkas({ laporan }: { laporan: LaporanData }) {
         <h2 className="truncate text-h3 text-navy">{laporan.lansia.nama_lengkap}</h2>
         <p className="text-body-s text-text-2">{`${tanggalLengkap(laporan.tanggal)} · ${formatJam(laporan.jam)}`}</p>
         <p className="text-caption text-text-2">{`Relawan: ${laporan.relawan.join(" & ")}`}</p>
-        <BadgePrioritas prioritas={prioritas} />
+        <BadgePrioritas prioritas={laporan.lansia.prioritas} />
       </div>
     </div>
   );
@@ -140,7 +138,7 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
 
   const kegiatan: readonly string[] = draft.kegiatan_dilakukan;
   const rekomendasi = REKOMENDASI_PRIORITAS.map((o) =>
-    o.value === "tetap" ? { ...o, label: `Tetap ${laporan.lansia.prioritas}` } : o,
+    o.value === "tetap" ? { ...o, label: `Tetap ${laporan.lansia.prioritas ?? "belum dinilai"}` } : o,
   );
 
   return (

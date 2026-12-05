@@ -14,17 +14,19 @@ export type LansiaFilter = {
   search?: string;
   prioritas?: Prioritas;
   rt?: string;
+  /** Only lansia whose nine fields are not all filled in (Revisi 1 §5.2). */
+  belumLengkap?: boolean;
   /** Defaults to "aktif" (PRD 5.3: only active lansia by default). */
   status?: StatusFilter;
 };
 
-const LIST_COLUMNS = "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status" as const;
+const LIST_COLUMNS = "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap" as const;
 export type LansiaListItem = Pick<
   LansiaView,
-  "id" | "kode" | "nama_lengkap" | "nama_panggilan" | "usia" | "rt" | "prioritas" | "status"
+  "id" | "kode" | "nama_lengkap" | "nama_panggilan" | "usia" | "rt" | "prioritas" | "status" | "data_lengkap"
 >;
 
-/** Lansia cards for /database/lansia: P1 -> P4, then name A-Z (rule 8.6). */
+/** Lansia cards for /database/lansia: P1 -> P4, Belum dinilai, then name A-Z (rule 8.6, Revisi 1 §5.5). */
 export async function getLansiaList(db: Db, filter: LansiaFilter = {}): Promise<LansiaListItem[]> {
   let query = db.from("v_lansia").select(LIST_COLUMNS);
 
@@ -32,14 +34,26 @@ export async function getLansiaList(db: Db, filter: LansiaFilter = {}): Promise<
   if (status !== "semua") query = query.eq("status", status);
   if (filter.prioritas) query = query.eq("prioritas", filter.prioritas);
   if (filter.rt) query = query.eq("rt", filter.rt);
+  if (filter.belumLengkap) query = query.eq("data_lengkap", false);
   const search = filter.search ? toSearchFilter(filter.search) : null;
   if (search) query = query.or(search);
 
   const { data, error } = await query
-    .order("prioritas", { ascending: true })
+    .order("prioritas", { ascending: true, nullsFirst: false })
     .order("nama_lengkap", { ascending: true });
   failIf(error, "Data lansia tidak dapat dimuat.");
   return (data ?? []) as LansiaListItem[];
+}
+
+/** Number of active lansia with incomplete data, for the "Belum lengkap" chip. */
+export async function countBelumLengkap(db: Db): Promise<number> {
+  const { count, error } = await db
+    .from("v_lansia")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "aktif")
+    .eq("data_lengkap", false);
+  failIf(error, "Jumlah lansia tidak dapat dimuat.");
+  return count ?? 0;
 }
 
 /**

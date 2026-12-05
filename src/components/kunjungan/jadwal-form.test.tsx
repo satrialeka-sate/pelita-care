@@ -75,6 +75,14 @@ describe("JadwalForm (PRD 6.2, Figma 2.1)", () => {
     expect(screen.getByLabelText(/tanggal/i)).toHaveAttribute("min", TODAY);
   });
 
+  it("shows an incomplete lansia with 'RT –', a grey avatar and 'Belum dinilai'", () => {
+    setup({ initialLansia: { ...SITI, rt: null, prioritas: null } });
+    const card = screen.getByTestId("lansia-terpilih");
+    expect(within(card).getByText("PC-RW03-0001 · RT –")).toBeInTheDocument();
+    expect(within(card).getByText("Belum dinilai")).toBeInTheDocument();
+    expect(within(card).getByText("SA").className).toContain("bg-input");
+  });
+
   it("saves the schedule and opens the schedule on that date", async () => {
     const { action, user } = setup();
     await fillRequired(user);

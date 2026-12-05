@@ -59,7 +59,7 @@ export function DetailSectionCard({ section }: { section: DetailSection }) {
           <div key={`${row.label}-${i}`} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-3">
             <dt className="text-body-s text-text-2">{row.label}</dt>
             <dd className="flex items-start justify-between gap-2 text-body-s font-semibold text-text">
-              <span className={cn("min-w-0 break-words", row.tone === "danger" && "text-danger")}>{row.value}</span>
+              <span className={cn("min-w-0 break-words", row.tone === "danger" && "text-danger", row.tone === "muted" && "text-text-2")}>{row.value}</span>
               {row.verified && <CircleCheck aria-label="Terverifikasi" role="img" className="size-5 shrink-0 text-success" />}
               {row.locked && !row.verified && <Lock aria-label="Disamarkan" role="img" className="size-4 shrink-0 text-text-2" />}
             </dd>
