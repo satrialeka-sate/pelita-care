@@ -332,6 +332,14 @@ describe("step 7 · Prioritas & Pendampingan", () => {
     expect(saran).toHaveTextContent("P1 · Sangat Tinggi");
   });
 
+  // Revisi 1 §5.1 no. 6
+  it("asks for the screening level before suggesting a priority", () => {
+    render(<Harness step={7} initial={{ tingkat_kondisi: "" }} />);
+    const saran = screen.getByRole("region", { name: "Saran dari isian Anda" });
+    expect(saran).toHaveTextContent("Isi tingkat kondisi di langkah 4 untuk melihat saran.");
+    expect(saran).not.toHaveTextContent("P4");
+  });
+
   it("fills priority, reason, last visit, PIC and the restricted note", async () => {
     render(<Harness step={7} />);
     await userEvent.click(screen.getByRole("radio", { name: /P2 · Tinggi/ }));

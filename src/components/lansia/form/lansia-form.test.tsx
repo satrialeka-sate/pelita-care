@@ -211,6 +211,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(screen.getByRole("radio", { name: /P2 · Tinggi/ })).toBeChecked();
   });
 
+  it("leaves the priority empty when there is no suggestion yet", async () => {
+    setup({ initialDraft: validDraft({ tingkat_kondisi: "", prioritas: "" }) });
+    await goToStep(7);
+    for (const radio of screen.getAllByRole("radio", { name: /^P[1-4]/ })) expect(radio).not.toBeChecked();
+  });
+
   it("keeps a priority already chosen", async () => {
     setup({ initialDraft: validDraft({ prioritas: "P4" }) });
     await goToStep(7);
@@ -228,10 +234,10 @@ describe("LansiaForm (PRD 5.5)", () => {
   });
 
   it("checks step 8 before calling the server", async () => {
-    const { action } = setup({ initialDraft: validDraft({ setuju_didata: false }) });
+    const { action } = setup({ initialDraft: validDraft({ tanggal_foto: "2099-01-01" }) });
     await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("setuju didata");
+    expect(screen.getByRole("alert")).toHaveTextContent("masa depan");
     expect(action).not.toHaveBeenCalled();
   });
 

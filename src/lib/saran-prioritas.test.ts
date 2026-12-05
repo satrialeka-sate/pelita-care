@@ -46,7 +46,7 @@ describe("saranPrioritas", () => {
     });
 
     it("living alone but walking unaided is not P1 (corner case)", () => {
-      expect(saran({ status_tinggal: "sendiri", mobilitas: "bantuan_sebagian" }).prioritas).toBe("P4");
+      expect(saran({ status_tinggal: "sendiri", mobilitas: "bantuan_sebagian" })?.prioritas).toBe("P4");
     });
   });
 
@@ -82,8 +82,8 @@ describe("saranPrioritas", () => {
     expect(saran({})).toEqual({ prioritas: "P4", alasan: "Kondisi stabil, pantau rutin" });
   });
 
-  it("works on an unfinished form (empty values)", () => {
-    expect(saran({ tingkat_kondisi: "", status_tinggal: "", mobilitas: "", kondisi_ekonomi: "" }).prioritas).toBe("P4");
+  it("works on an unfinished form (empty values besides the screening level)", () => {
+    expect(saran({ status_tinggal: "", mobilitas: "", kondisi_ekonomi: "" })?.prioritas).toBe("P4");
   });
 
   // PRD 8.4: priority must not come from age alone; age is not an input.

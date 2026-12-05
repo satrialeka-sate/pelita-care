@@ -68,7 +68,7 @@ describe("lansiaSchema (whole form, re-checked on the server)", () => {
     expect(data.nama_panggilan).toBeNull();
     expect(data.mobilitas).toBeNull();
     expect(data.pic_relawan_id).toBeNull();
-    expect(data.kontak_1.no_hp).toBe("080022220001");
+    expect(data.kontak_1?.no_hp).toBe("080022220001");
     expect(data.kontak_2).toBeNull();
     expect(data.ket_pangan).toBeNull();
   });
@@ -176,7 +176,7 @@ describe("step 1 · Identitas & Status", () => {
   });
 
   it("rejects a value outside the option list", () => {
-    expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih jenis kelamin" });
+    expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih dari daftar" });
   });
 
   it("only checks its own fields", () => {
@@ -219,7 +219,7 @@ describe("step 3 · Kontak Darurat", () => {
     const data = lansiaSchema(TODAY).parse(
       validDraft({ kontak_1: { nama: "Rina", hubungan: "Anak", no_hp: "+62 800 2222 0001", terverifikasi: false } }),
     );
-    expect(data.kontak_1.no_hp).toBe("080022220001");
+    expect(data.kontak_1?.no_hp).toBe("080022220001");
   });
 
   it("rejects phone numbers that are too short or too long (boundaries 10 and 13 digits)", () => {
