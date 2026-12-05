@@ -184,13 +184,41 @@ describe("getLansiaDetail (PRD 5.4)", () => {
 describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
   const ID = "b0000000-0000-4000-8000-000000000001";
 
-  it("reads only the summary columns of one lansia", async () => {
-    const row = { id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1" };
+  const lengkap = {
+    jenis_kelamin: "P",
+    tanggal_lahir: "1945-01-01",
+    alamat: "Jl. Contoh 1",
+    status_tinggal: "sendiri",
+    tingkat_kondisi: "berat",
+    alasan_prioritas: "Tinggal sendiri dan terbaring",
+  };
+
+  it("reads the summary and what is still missing (Revisi 1 §5.5)", async () => {
+    const row = {
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1",
+      ...lengkap, kontak_darurat: [{ urutan: 1 }],
+    };
     const { db, queries, callsOf } = fakeSupabase({ data: row });
-    await expect(getLansiaRingkas(db, ID)).resolves.toEqual(row);
+    await expect(getLansiaRingkas(db, ID)).resolves.toEqual({
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1", kurang: [],
+    });
     expect(queries[0].table).toBe("lansia");
-    expect(callsOf(0, "select")[0][0]).toBe("id, nama_lengkap, nama_panggilan, rt, rw, prioritas");
+    expect(callsOf(0, "select")[0][0]).toBe(
+      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
+        "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan)",
+    );
     expect(callsOf(0, "eq")).toEqual([["id", ID]]);
+  });
+
+  it("lists the empty fields of a lansia saved with only a name", async () => {
+    const row = {
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: null, rw: "03", prioritas: null,
+      jenis_kelamin: null, tanggal_lahir: null, alamat: null, status_tinggal: null, tingkat_kondisi: null,
+      alasan_prioritas: null, kontak_darurat: null,
+    };
+    const result = await getLansiaRingkas(fakeSupabase({ data: row }).db, ID);
+    expect(result?.kurang).toHaveLength(9);
+    expect(result?.kurang[0]).toEqual({ label: "Jenis kelamin", langkah: 1 });
   });
 
   it("returns null for an unknown or malformed id", async () => {

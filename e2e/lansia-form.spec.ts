@@ -36,13 +36,13 @@ async function fillRequiredSteps(page: Page) {
   await page.getByLabel("Nama Lengkap *").fill(NAMA);
   await page.getByLabel("Nama Panggilan").fill("Mbah Uji");
   await page.getByRole("button", { name: "Perempuan" }).click();
-  await page.getByLabel("Tanggal Lahir *").fill("1948-03-14");
+  await page.getByLabel("Tanggal Lahir").fill("1948-03-14");
   await expect(page.getByLabel("Usia")).toHaveValue(/^\d+ tahun$/);
   await lanjut(page);
 
   await stepTitle(page, "Alamat & Tempat Tinggal");
-  await page.getByLabel("Alamat Lengkap *").fill("Jl. Uji Coba No. 1");
-  await page.getByLabel("RT *").selectOption("05");
+  await page.getByLabel("Alamat Lengkap").fill("Jl. Uji Coba No. 1");
+  await page.getByLabel("RT").selectOption("05");
   await page.getByRole("radio", { name: /Tinggal sendiri/ }).check();
   await lanjut(page);
 
@@ -68,7 +68,7 @@ async function fillRequiredSteps(page: Page) {
   await stepTitle(page, "Prioritas & Pendampingan");
   // PRD 8.5: the suggestion (condition severe -> P1) is preselected.
   await expect(page.getByRole("radio", { name: /P1 · Sangat Tinggi/ })).toBeChecked();
-  await page.getByLabel("Alasan Prioritas *").fill("Kondisi berat dan tinggal sendiri");
+  await page.getByLabel("Alasan Prioritas").fill("Kondisi berat dan tinggal sendiri");
   await lanjut(page);
 
   await stepTitle(page, "Foto & Persetujuan");

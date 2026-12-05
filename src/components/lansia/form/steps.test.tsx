@@ -154,7 +154,7 @@ describe("STEPS", () => {
 describe("step 1 · Identitas & Status", () => {
   it("fills the fields and computes the age (read-only)", async () => {
     render(<Harness step={1} />);
-    expect(screen.getByLabelText("Tanggal Pendataan *")).toHaveValue(TODAY);
+    expect(screen.getByLabelText("Tanggal Pendataan")).toHaveValue(TODAY);
     expect(screen.getByRole("button", { name: "Aktif" })).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.type(screen.getByLabelText("Nama Lengkap *"), "Siti Aminah");
@@ -162,7 +162,7 @@ describe("step 1 · Identitas & Status", () => {
     await userEvent.type(screen.getByLabelText("NIK KTP"), "9999010101450001");
     await userEvent.click(screen.getByRole("button", { name: "Perempuan" }));
     await userEvent.click(screen.getByRole("button", { name: "Pindah" }));
-    await userEvent.type(screen.getByLabelText("Tanggal Lahir *"), "1948-03-14");
+    await userEvent.type(screen.getByLabelText("Tanggal Lahir"), "1948-03-14");
 
     expect(latest).toMatchObject({
       nama_lengkap: "Siti Aminah",
@@ -184,7 +184,7 @@ describe("step 1 · Identitas & Status", () => {
 
   it("changes the survey date", async () => {
     render(<Harness step={1} />);
-    const input = screen.getByLabelText("Tanggal Pendataan *");
+    const input = screen.getByLabelText("Tanggal Pendataan");
     await userEvent.clear(input);
     await userEvent.type(input, "2026-11-18");
     expect(latest.tanggal_pendataan).toBe("2026-11-18");
@@ -193,15 +193,15 @@ describe("step 1 · Identitas & Status", () => {
   it("shows errors under their fields", () => {
     render(<Harness step={1} errors={{ nik: "NIK harus 16 angka", jenis_kelamin: "Pilih jenis kelamin" }} />);
     expect(screen.getByLabelText("NIK KTP")).toHaveAccessibleDescription("NIK harus 16 angka");
-    expect(screen.getByRole("group", { name: "Jenis Kelamin *" })).toHaveAccessibleDescription("Pilih jenis kelamin");
+    expect(screen.getByRole("group", { name: "Jenis Kelamin" })).toHaveAccessibleDescription("Pilih jenis kelamin");
   });
 });
 
 describe("step 2 · Alamat & Tempat Tinggal", () => {
   it("fills the address, RT, landmark and living situation", async () => {
     render(<Harness step={2} />);
-    await userEvent.type(screen.getByLabelText("Alamat Lengkap *"), "Jl. Cempaka Putih Barat XIV No. 21");
-    await userEvent.selectOptions(screen.getByLabelText("RT *"), "05");
+    await userEvent.type(screen.getByLabelText("Alamat Lengkap"), "Jl. Cempaka Putih Barat XIV No. 21");
+    await userEvent.selectOptions(screen.getByLabelText("RT"), "05");
     await userEvent.type(screen.getByLabelText("Patokan Rumah"), "Sebelah musholla");
     await userEvent.click(screen.getByRole("radio", { name: /Bersama keluarga/ }));
     await userEvent.type(screen.getByLabelText("Tinggal Bersama Siapa"), "Anak dan cucu");
@@ -343,7 +343,7 @@ describe("step 7 · Prioritas & Pendampingan", () => {
   it("fills priority, reason, last visit, PIC and the restricted note", async () => {
     render(<Harness step={7} />);
     await userEvent.click(screen.getByRole("radio", { name: /P2 · Tinggi/ }));
-    await userEvent.type(screen.getByLabelText("Alasan Prioritas *"), "Kondisi sedang, tinggal sendiri");
+    await userEvent.type(screen.getByLabelText("Alasan Prioritas"), "Kondisi sedang, tinggal sendiri");
     await userEvent.type(screen.getByLabelText("Tanggal Kunjungan Terakhir"), "2026-11-12");
     await userEvent.selectOptions(screen.getByLabelText("PIC / Relawan"), "Endah");
     await userEvent.type(screen.getByLabelText("Catatan Terbatas"), "Lebih nyaman pagi hari");
@@ -399,5 +399,16 @@ describe("step 8 · Foto & Persetujuan", () => {
     render(<Harness step={8} />);
     const ringkasan = screen.getByRole("region", { name: "Ringkasan sebelum disimpan" });
     expect(within(ringkasan).getAllByText("—").length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+// Revisi 1 §5.4: the asterisk is only on Nama Lengkap.
+describe("required marker", () => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("step %i marks nothing but Nama Lengkap", (step) => {
+    const { container } = render(<Harness step={step} />);
+    const marked = [...container.querySelectorAll("label, legend")]
+      .map((el) => el.textContent ?? "")
+      .filter((t) => t.trim().endsWith("*"));
+    expect(marked).toEqual(step === 1 ? ["Nama Lengkap *"] : []);
   });
 });
