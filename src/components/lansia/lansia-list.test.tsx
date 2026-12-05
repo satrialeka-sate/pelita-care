@@ -19,6 +19,7 @@ const siti = {
   rt: "01",
   prioritas: "P1",
   status: "aktif",
+  data_lengkap: true,
 } as const;
 
 describe("LansiaCard (PRD 5.3)", () => {
@@ -48,6 +49,25 @@ describe("LansiaCard (PRD 5.3)", () => {
     expect(screen.getByRole("link")).not.toHaveTextContent("“");
   });
 
+  // Revisi 1 §5.5
+  it("flags incomplete data with a 'Belum lengkap' pill next to the badge", () => {
+    render(<LansiaCard lansia={{ ...siti, data_lengkap: false }} />);
+    expect(within(screen.getByRole("link")).getByText("Belum lengkap")).toBeInTheDocument();
+  });
+
+  it("has no 'Belum lengkap' pill when the data is complete", () => {
+    render(<LansiaCard lansia={siti} />);
+    expect(screen.queryByText("Belum lengkap")).not.toBeInTheDocument();
+  });
+
+  it("shows 'RT –', a grey avatar and 'Belum dinilai' for empty RT, age and priority", () => {
+    render(<LansiaCard lansia={{ ...siti, nama_panggilan: null, usia: null, rt: null, prioritas: null }} />);
+    expect(screen.getByRole("link")).toHaveTextContent("RT –");
+    expect(screen.getByRole("link")).not.toHaveTextContent("th ·");
+    expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
+    expect(screen.getByText("SA").className).toContain("bg-input");
+  });
+
   it("does not show living situation or visit date (PRD 5.3)", () => {
     render(<LansiaCard lansia={siti} />);
     expect(screen.getByRole("link")).not.toHaveTextContent(/tinggal|kunjungan/i);
@@ -55,9 +75,9 @@ describe("LansiaCard (PRD 5.3)", () => {
 });
 
 describe("FilterChips", () => {
-  const counts = { P1: 2, P2: 1, P3: 2, P4: 2 };
+  const counts = { P1: 2, P2: 1, P3: 2, P4: 2, belum: 3 };
 
-  it("shows Semua plus P1-P4 with active counts", () => {
+  it("shows Semua, P1-P4 and Belum lengkap with active counts", () => {
     render(<FilterChips filter={{}} counts={counts} />);
     expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Semua",
@@ -65,7 +85,24 @@ describe("FilterChips", () => {
       "P2 (1)",
       "P3 (2)",
       "P4 (2)",
+      "Belum lengkap (3)",
     ]);
+  });
+
+  // Revisi 1 §5.5: one chip at a time; Belum lengkap replaces a priority.
+  it("switches between a priority and Belum lengkap, keeping search and RT", () => {
+    render(<FilterChips filter={{ rt: "02", prioritas: "P1" }} counts={counts} />);
+    expect(screen.getByRole("link", { name: "Belum lengkap (3)" })).toHaveAttribute(
+      "href",
+      "/database/lansia?rt=02&lengkap=belum",
+    );
+  });
+
+  it("marks Belum lengkap as current and clears it from a priority chip", () => {
+    render(<FilterChips filter={{ belumLengkap: true }} counts={counts} />);
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent("Belum lengkap (3)");
+    expect(screen.getByRole("link", { name: "P2 (1)" })).toHaveAttribute("href", "/database/lansia?p=P2");
+    expect(screen.getByRole("link", { name: "Semua" })).toHaveAttribute("href", "/database/lansia");
   });
 
   it("marks Semua as current when no priority is chosen", () => {

@@ -1,7 +1,7 @@
 import { PRIORITAS, RT, type Prioritas } from "@/lib/options";
 
-/** Filters of the lansia list, kept in the URL (?cari=&p=&rt=). */
-export type ListFilter = { search?: string; prioritas?: Prioritas; rt?: string };
+/** Filters of the lansia list, kept in the URL (?cari=&p=&rt=&lengkap=belum). */
+export type ListFilter = { search?: string; prioritas?: Prioritas; rt?: string; belumLengkap?: true };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -21,6 +21,7 @@ export function parseLansiaQuery(params: SearchParams): ListFilter {
   if (isPrioritas(p)) filter.prioritas = p;
   const rt = first(params.rt);
   if (isRt(rt)) filter.rt = rt;
+  if (first(params.lengkap) === "belum") filter.belumLengkap = true;
   return filter;
 }
 
@@ -31,6 +32,7 @@ export function lansiaListHref(current: ListFilter, changes: Partial<ListFilter>
   if (next.search) params.set("cari", next.search);
   if (next.prioritas) params.set("p", next.prioritas);
   if (next.rt) params.set("rt", next.rt);
+  if (next.belumLengkap) params.set("lengkap", "belum");
   const query = params.toString();
   return query ? `${LIST_PATH}?${query}` : LIST_PATH;
 }

@@ -10,7 +10,8 @@ export type DetailRow = {
   locked?: true;
   /** Emergency phone confirmed by a volunteer. */
   verified?: boolean;
-  tone?: "danger";
+  /** danger: red value; muted: grey "Belum diisi" (Revisi 1 §5.5). */
+  tone?: "danger" | "muted";
 };
 
 export type DetailSection = {
@@ -21,7 +22,7 @@ export type DetailSection = {
   rows: DetailRow[];
 };
 
-const DASH = "—";
+const BELUM_DIISI = "Belum diisi";
 const DATE_COLUMNS = new Set(["tanggal_pendataan", "tanggal_lahir", "tanggal_kunjungan_terakhir", "tanggal_foto"]);
 
 const byNo = (no: number) => LANSIA_FIELDS.find((f) => f.no === no)!;
@@ -34,18 +35,20 @@ type ColumnSource = Extract<LansiaField["source"], { kind: "column" }>;
  * Display value of a plain column field (masking applied here, on the
  * server). Only called for the column fields listed in buildDetailSections.
  */
-function columnValue(field: LansiaField, lansia: LansiaDetail): string {
+/** null when the field is empty. */
+function columnValue(field: LansiaField, lansia: LansiaDetail): string | null {
   const { column } = field.source as ColumnSource;
   const raw = lansia[column];
-  if (column === "nik") return maskNik(lansia.nik) ?? DASH;
-  if (column === "usia") return lansia.usia === null ? DASH : `${lansia.usia} tahun (otomatis)`;
-  if (DATE_COLUMNS.has(column)) return formatTanggal(raw as string | null);
-  if (raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return DASH;
+  if (raw === null || raw === "" || (Array.isArray(raw) && raw.length === 0)) return null;
+  if (column === "nik") return maskNik(lansia.nik);
+  if (column === "usia") return `${lansia.usia} tahun (otomatis)`;
+  if (DATE_COLUMNS.has(column)) return formatTanggal(raw as string);
   return optionLabel(field, raw as string | string[]);
 }
 
 function columnRow(field: LansiaField, lansia: LansiaDetail): DetailRow {
-  const row: DetailRow = { label: field.label, value: columnValue(field, lansia) };
+  const value = columnValue(field, lansia);
+  const row: DetailRow = value === null ? { label: field.label, value: BELUM_DIISI, tone: "muted" } : { label: field.label, value };
   if (field.sensitive) row.locked = true;
   return row;
 }
@@ -98,7 +101,7 @@ export function buildDetailSections(lansia: LansiaDetail): DetailSection[] {
       subtitle: "Lokasi dan kondisi tinggal",
       rows: [
         columnRow(byNo(10), lansia),
-        { label: "RT / RW", value: `${lansia.rt} / ${lansia.rw}` },
+        { label: "RT / RW", value: `${lansia.rt ?? "–"} / ${lansia.rw}` },
         ...range(13, 15).map((f) => columnRow(f, lansia)),
       ],
     },

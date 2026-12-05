@@ -5,15 +5,14 @@ import { cn } from "@/components/ui/cn";
 import type { LansiaDetail } from "@/lib/data/lansia";
 import { formatTanggal, initials, usiaLabel } from "@/lib/format";
 import { fieldByColumn, optionLabel } from "@/lib/lansia-fields";
-import type { Prioritas } from "@/lib/options";
-import { AVATAR_COLOR } from "../lansia-card";
+import { avatarColor } from "../lansia-card";
 
 // Same labels (and legacy-value fallback) as the rest of the app.
-const label = (column: "status" | "jenis_kelamin", value: string) => optionLabel(fieldByColumn(column)!, value);
+const label = (column: "status" | "jenis_kelamin", value: string | null) =>
+  value ? optionLabel(fieldByColumn(column)!, value) : "—";
 
 /** Top card of the detail page (PRD 5.4). */
 export function ProfileCard({ lansia }: { lansia: LansiaDetail }) {
-  const prioritas = lansia.prioritas as Prioritas;
   const kontak1 = lansia.kontak.find((k) => k.urutan === 1);
   const aktif = lansia.status === "aktif";
 
@@ -22,14 +21,14 @@ export function ProfileCard({ lansia }: { lansia: LansiaDetail }) {
       <div className="flex items-center gap-4">
         <span
           aria-hidden
-          className={cn("flex size-20 shrink-0 items-center justify-center rounded-full text-h2", AVATAR_COLOR[prioritas])}
+          className={cn("flex size-20 shrink-0 items-center justify-center rounded-full text-h2", avatarColor(lansia.prioritas))}
         >
           {initials(lansia.nama_lengkap)}
         </span>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <h2 className="text-h2 text-navy">{lansia.nama_lengkap}</h2>
           {lansia.nama_panggilan && <p className="text-body-s text-text-2">Panggilan: {lansia.nama_panggilan}</p>}
-          <BadgePrioritas prioritas={prioritas} />
+          <BadgePrioritas prioritas={lansia.prioritas} />
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption font-bold uppercase",
@@ -49,7 +48,7 @@ export function ProfileCard({ lansia }: { lansia: LansiaDetail }) {
       <div className="grid grid-cols-3 gap-2">
         <Tile value={usiaLabel(lansia.usia)} label="Usia" />
         <Tile value={label("jenis_kelamin", lansia.jenis_kelamin)} label="Jenis kelamin" />
-        <Tile value={`${lansia.rt}/${lansia.rw}`} label="RT / RW" />
+        <Tile value={`${lansia.rt ?? "–"}/${lansia.rw}`} label="RT / RW" />
       </div>
 
       {kontak1 ? (

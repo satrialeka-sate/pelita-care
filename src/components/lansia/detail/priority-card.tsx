@@ -4,7 +4,6 @@ import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { cn } from "@/components/ui/cn";
 import type { LansiaDetail } from "@/lib/data/lansia";
 import { formatTanggal } from "@/lib/format";
-import type { Prioritas } from "@/lib/options";
 
 /** Prioritas Pelayanan card; pink for P1 (PRD 5.4). */
 export function PriorityCard({ lansia }: { lansia: LansiaDetail }) {
@@ -20,11 +19,15 @@ export function PriorityCard({ lansia }: { lansia: LansiaDetail }) {
         <h2 id={headingId} className={cn("flex-1 text-h3", p1 ? "text-p1" : "text-navy")}>
           Prioritas Pelayanan
         </h2>
-        <BadgePrioritas prioritas={lansia.prioritas as Prioritas} />
+        <BadgePrioritas prioritas={lansia.prioritas} />
       </div>
       <div>
         <p className="text-caption font-bold text-text-2">Alasan prioritas</p>
-        <p className="text-body text-text">{lansia.alasan_prioritas}</p>
+        {lansia.alasan_prioritas ? (
+          <p className="text-body text-text">{lansia.alasan_prioritas}</p>
+        ) : (
+          <p className="text-body text-text-2">Belum diisi</p>
+        )}
       </div>
       <dl className="grid grid-cols-2 gap-2">
         <InfoTile icon={<User aria-hidden className="size-4" />} label="PIC / Relawan" value={lansia.picNama ?? "—"} />

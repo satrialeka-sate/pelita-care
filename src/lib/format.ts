@@ -56,3 +56,8 @@ export function hitungUsia(lahir: string, today: string): number | null {
   const birthdayReached = `${now[2]}${now[3]}` >= `${birth[2]}${birth[3]}`;
   return birthdayReached ? years : years - 1;
 }
+
+/** "RT 05", or "RT –" when the RT is not filled in yet (Revisi 1 §5.5). */
+export function rtLabel(rt: string | null): string {
+  return `RT ${rt ?? "–"}`;
+}

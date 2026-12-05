@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 import { DataError } from "./errors";
-import { countActiveByPrioritas, getLansiaDetail, getLansiaList, getLansiaRingkas } from "./lansia";
+import { countActiveByPrioritas, countBelumLengkap, getLansiaDetail, getLansiaList, getLansiaRingkas } from "./lansia";
 
 const row = { id: "b1", kode: "PC-RW03-0001", nama_lengkap: "Siti Aminah", prioritas: "P1" };
 
@@ -11,16 +11,16 @@ describe("getLansiaList (PRD 5.3)", () => {
     await expect(getLansiaList(db)).resolves.toEqual([row]);
     expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "select")[0][0]).toBe(
-      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status",
+      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap",
     );
   });
 
-  it("shows only active lansia by default, sorted P1->P4 then name A-Z", async () => {
+  it("shows only active lansia by default, sorted P1->P4, Belum dinilai, then name A-Z", async () => {
     const { db, callsOf } = fakeSupabase({ data: [] });
     await getLansiaList(db);
     expect(callsOf(0, "eq")).toEqual([["status", "aktif"]]);
     expect(callsOf(0, "order")).toEqual([
-      ["prioritas", { ascending: true }],
+      ["prioritas", { ascending: true, nullsFirst: false }],
       ["nama_lengkap", { ascending: true }],
     ]);
   });
@@ -63,6 +63,35 @@ describe("getLansiaList (PRD 5.3)", () => {
     expect((err as DataError).message).toBe("Data lansia tidak dapat dimuat.");
     expect((err as DataError).code).toBe("23505");
     expect(String(err)).not.toContain("9999010101450001");
+  });
+});
+
+describe("Belum lengkap (Revisi 1 §5.5)", () => {
+  it("filters the list on v_lansia.data_lengkap", async () => {
+    const { db, callsOf } = fakeSupabase({ data: [] });
+    await getLansiaList(db, { belumLengkap: true });
+    expect(callsOf(0, "eq")).toEqual([
+      ["status", "aktif"],
+      ["data_lengkap", false],
+    ]);
+  });
+
+  it("counts active incomplete lansia head-only", async () => {
+    const { db, queries, callsOf } = fakeSupabase({ count: 3 });
+    await expect(countBelumLengkap(db)).resolves.toBe(3);
+    expect(queries[0].table).toBe("v_lansia");
+    expect(callsOf(0, "select")[0]).toEqual(["id", { count: "exact", head: true }]);
+    expect(callsOf(0, "eq")).toEqual([
+      ["status", "aktif"],
+      ["data_lengkap", false],
+    ]);
+  });
+
+  it("treats a missing count as zero and hides database errors", async () => {
+    await expect(countBelumLengkap(fakeSupabase({ count: null }).db)).resolves.toBe(0);
+    await expect(countBelumLengkap(fakeSupabase({ error: { message: "boom" } }).db)).rejects.toThrow(
+      "Jumlah lansia tidak dapat dimuat.",
+    );
   });
 });
 
@@ -155,13 +184,41 @@ describe("getLansiaDetail (PRD 5.4)", () => {
 describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
   const ID = "b0000000-0000-4000-8000-000000000001";
 
-  it("reads only the summary columns of one lansia", async () => {
-    const row = { id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1" };
+  const lengkap = {
+    jenis_kelamin: "P",
+    tanggal_lahir: "1945-01-01",
+    alamat: "Jl. Contoh 1",
+    status_tinggal: "sendiri",
+    tingkat_kondisi: "berat",
+    alasan_prioritas: "Tinggal sendiri dan terbaring",
+  };
+
+  it("reads the summary and what is still missing (Revisi 1 §5.5)", async () => {
+    const row = {
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1",
+      ...lengkap, kontak_darurat: [{ urutan: 1 }],
+    };
     const { db, queries, callsOf } = fakeSupabase({ data: row });
-    await expect(getLansiaRingkas(db, ID)).resolves.toEqual(row);
+    await expect(getLansiaRingkas(db, ID)).resolves.toEqual({
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1", kurang: [],
+    });
     expect(queries[0].table).toBe("lansia");
-    expect(callsOf(0, "select")[0][0]).toBe("id, nama_lengkap, nama_panggilan, rt, rw, prioritas");
+    expect(callsOf(0, "select")[0][0]).toBe(
+      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
+        "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan)",
+    );
     expect(callsOf(0, "eq")).toEqual([["id", ID]]);
+  });
+
+  it("lists the empty fields of a lansia saved with only a name", async () => {
+    const row = {
+      id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: null, rw: "03", prioritas: null,
+      jenis_kelamin: null, tanggal_lahir: null, alamat: null, status_tinggal: null, tingkat_kondisi: null,
+      alasan_prioritas: null, kontak_darurat: null,
+    };
+    const result = await getLansiaRingkas(fakeSupabase({ data: row }).db, ID);
+    expect(result?.kurang).toHaveLength(9);
+    expect(result?.kurang[0]).toEqual({ label: "Jenis kelamin", langkah: 1 });
   });
 
   it("returns null for an unknown or malformed id", async () => {

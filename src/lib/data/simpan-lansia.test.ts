@@ -54,6 +54,14 @@ describe("simpanLansia (PRD 5.5: one transaction, validated on the server)", () 
     expect(args.p_kontak[1]).toEqual({ urutan: 2, ...kontak_2 });
   });
 
+  // Revisi 1 §5.1 no. 3: contact 1 is optional.
+  it("sends no contact rows for a lansia saved with only a name", async () => {
+    const { db, callsOf } = fakeSupabase({ data: [{ id: "b1", kode: "PC-RW03-0009" }] });
+    await simpanLansia(db, { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi" }, { today: TODAY });
+    const [args] = callsOf(0, "args")[0] as [{ p_kontak: unknown[] }];
+    expect(args.p_kontak).toEqual([]);
+  });
+
   it("updates an existing lansia by id", async () => {
     const { db, callsOf } = fakeSupabase(saved, { data: null });
     await simpanLansia(db, draft(), { id: ID, today: TODAY });
@@ -79,12 +87,12 @@ describe("simpanLansia (PRD 5.5: one transaction, validated on the server)", () 
   it("returns field errors and does not touch the database when invalid", async () => {
     const { db, queries } = fakeSupabase();
     await expect(
-      simpanLansia(db, draft({ nik: "123", setuju_didata: false }), { today: TODAY }),
+      simpanLansia(db, draft({ nik: "123", prioritas: "P2", alasan_prioritas: "" }), { today: TODAY }),
     ).resolves.toEqual({
       ok: false,
       errors: {
         nik: "NIK harus 16 angka",
-        setuju_didata: "Data hanya boleh disimpan bila lansia atau wali setuju didata",
+        alasan_prioritas: "Isi alasan prioritas (minimal 10 karakter)",
       },
     });
     expect(queries).toHaveLength(0);

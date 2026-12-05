@@ -10,7 +10,7 @@ import { SearchPill } from "@/components/lansia/search-pill";
 import { AppBar } from "@/components/ui/app-bar";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { countActiveByPrioritas, getLansiaList } from "@/lib/data/lansia";
+import { countActiveByPrioritas, countBelumLengkap, getLansiaList } from "@/lib/data/lansia";
 import { parseLansiaQuery } from "@/lib/lansia-query";
 import { getDb } from "@/lib/supabase/server";
 
@@ -41,13 +41,18 @@ export default function ProfilLansiaPage({ searchParams }: PageProps<"/database/
 async function LansiaListSection({ searchParams }: { searchParams: PageProps<"/database/lansia">["searchParams"] }) {
   const filter = parseLansiaQuery(await searchParams);
   const db = getDb();
-  const [lansia, counts] = await Promise.all([getLansiaList(db, filter), countActiveByPrioritas(db)]);
-  const filtered = Boolean(filter.search || filter.prioritas || filter.rt);
+  const [lansia, perPrioritas, belum] = await Promise.all([
+    getLansiaList(db, filter),
+    countActiveByPrioritas(db),
+    countBelumLengkap(db),
+  ]);
+  const counts = { ...perPrioritas, belum };
+  const filtered = Boolean(filter.search || filter.prioritas || filter.rt || filter.belumLengkap);
 
   return (
     <div className="flex flex-col gap-4 px-4">
       <SearchPill filter={filter} />
-      <div className="flex flex-wrap gap-2" aria-label="Filter prioritas dan RT">
+      <div className="flex flex-wrap gap-2" aria-label="Filter prioritas, kelengkapan, dan RT">
         <FilterChips filter={filter} counts={counts} />
         <RtSelect filter={filter} />
       </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DetailSectionCard } from "@/components/lansia/detail/detail-section-card";
+import { KelengkapanCard } from "@/components/lansia/detail/kelengkapan-card";
 import { NoteCard } from "@/components/lansia/detail/note-card";
 import { PhotoCard } from "@/components/lansia/detail/photo-card";
 import { PriorityCard } from "@/components/lansia/detail/priority-card";
@@ -41,6 +42,7 @@ async function DetailContent({ params }: { params: PageProps<"/database/lansia/[
   return (
     <div className="flex flex-col gap-4 px-4">
       <ProfileCard lansia={lansia} />
+      <KelengkapanCard lansia={lansia} />
       <PriorityCard lansia={lansia} />
       {buildDetailSections(lansia).map((section) => (
         <DetailSectionCard key={section.id} section={section} />

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { draftKey } from "@/lib/form-storage";
@@ -164,7 +164,7 @@ describe("LansiaForm (PRD 5.5)", () => {
     setup({ initialDraft: validDraft({ alamat: "" }) });
     await next();
     expect(screen.getByRole("heading", { level: 2 })).toHaveFocus();
-    const alamat = screen.getByLabelText("Alamat Lengkap *");
+    const alamat = screen.getByLabelText("Alamat Lengkap");
     await userEvent.type(alamat, "Jl. Melati 5");
     expect(alamat).toHaveFocus();
     expect(alamat).toHaveValue("Jl. Melati 5");
@@ -179,11 +179,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(nama).toHaveValue("Siti Aminah");
   });
 
-  it("clears a field's error once it is edited", async () => {
-    setup();
+  it("clears a field's error once it is edited, keeping the others", async () => {
+    setup({ initialDraft: { ...emptyDraft(TODAY), nik: "123" } });
     await next();
     await userEvent.type(screen.getByLabelText("Nama Lengkap *"), "S");
     expect(screen.getByLabelText("Nama Lengkap *")).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText("NIK KTP")).toHaveAccessibleDescription(/NIK harus 16 angka/);
   });
 
   it("moves forward and back keeping what was typed", async () => {
@@ -211,6 +212,19 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(screen.getByRole("radio", { name: /P2 · Tinggi/ })).toBeChecked();
   });
 
+  it("leaves the priority empty when there is no suggestion yet", async () => {
+    setup({ initialDraft: validDraft({ tingkat_kondisi: "", prioritas: "" }) });
+    await goToStep(7);
+    for (const radio of screen.getAllByRole("radio", { name: /^P[1-4]/ })) expect(radio).not.toBeChecked();
+  });
+
+  // Revisi 1 §5.5: links from the detail page open the step of a missing field.
+  it("opens on the requested step, even over a stored step", async () => {
+    sessionStorage.setItem(`pelita:lansia-form:${ID}`, JSON.stringify({ v: 1, step: 2, draft: {} }));
+    setup({ id: ID, initialDraft: validDraft(), initialStep: 4 });
+    await waitFor(() => expect(stepTitle()).toBe("Kesehatan"));
+  });
+
   it("keeps a priority already chosen", async () => {
     setup({ initialDraft: validDraft({ prioritas: "P4" }) });
     await goToStep(7);
@@ -228,10 +242,10 @@ describe("LansiaForm (PRD 5.5)", () => {
   });
 
   it("checks step 8 before calling the server", async () => {
-    const { action } = setup({ initialDraft: validDraft({ setuju_didata: false }) });
+    const { action } = setup({ initialDraft: validDraft({ pemberi_persetujuan: "tetangga_jauh" }) });
     await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("setuju didata");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih dari daftar");
     expect(action).not.toHaveBeenCalled();
   });
 
@@ -290,7 +304,7 @@ describe("LansiaForm (PRD 5.5)", () => {
     );
     setup();
     await waitFor(() => expect(stepTitle()).toBe("Alamat & Tempat Tinggal"));
-    expect(screen.getByLabelText("Alamat Lengkap *")).toHaveValue("Jl. Tersimpan 1");
+    expect(screen.getByLabelText("Alamat Lengkap")).toHaveValue("Jl. Tersimpan 1");
   });
 
   it("edits an existing lansia under its own storage key", async () => {
@@ -302,5 +316,86 @@ describe("LansiaForm (PRD 5.5)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     await waitFor(() => expect(action).toHaveBeenCalledWith(expect.objectContaining({ prioritas: "P3" }), ID));
     expect(sessionStorage.getItem(draftKey(ID))).toBeNull();
+  });
+});
+
+// Revisi 1 §5.4: save from any step once there is a name.
+describe("Simpan Sekarang", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    push.mockClear();
+  });
+
+  const simpanSekarang = () => screen.getByRole("button", { name: "Simpan Sekarang" });
+  const sheet = () => screen.getByRole("dialog", { name: "Data belum lengkap" });
+
+  it("is on steps 1-7, enabled once the name is filled in", async () => {
+    setup();
+    expect(simpanSekarang()).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Nama Lengkap *"), "Mbah Darmi");
+    expect(simpanSekarang()).toBeEnabled();
+  });
+
+  it("is not on step 8, where Simpan Data does the same", async () => {
+    setup({ initialDraft: validDraft() });
+    await goToStep(8);
+    expect(screen.queryByRole("button", { name: "Simpan Sekarang" })).not.toBeInTheDocument();
+  });
+
+  it("asks for confirmation listing the empty fields, with optional consent", async () => {
+    const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", rt: "04" } });
+    await userEvent.click(simpanSekarang());
+    expect(sheet()).toHaveTextContent("Masih ada 8 isian kosong. Data tetap bisa disimpan dan dilengkapi nanti.");
+    expect(within(sheet()).getAllByRole("listitem")).toHaveLength(8);
+    expect(within(sheet()).getByRole("checkbox", { name: "Lansia atau wali sudah setuju didata" })).not.toBeChecked();
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("closes with Lanjut Mengisi and Escape, keeping the step", async () => {
+    setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi" } });
+    await userEvent.click(simpanSekarang());
+    await userEvent.click(within(sheet()).getByRole("button", { name: "Lanjut Mengisi" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(simpanSekarang());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(stepTitle()).toBe("Identitas & Status");
+  });
+
+  it("saves from the sheet, with consent when ticked there", async () => {
+    const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi" } });
+    await userEvent.click(simpanSekarang());
+    await userEvent.click(within(sheet()).getByRole("checkbox", { name: "Lansia atau wali sudah setuju didata" }));
+    await userEvent.click(within(sheet()).getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
+    expect(action.mock.calls[0][0]).toMatchObject({ nama_lengkap: "Mbah Darmi", setuju_didata: true });
+  });
+
+  it("hides the consent box when consent is already given", async () => {
+    setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", setuju_didata: true } });
+    await userEvent.click(simpanSekarang());
+    expect(within(sheet()).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("saves complete data straight away", async () => {
+    const { action } = setup({ initialDraft: validDraft({ prioritas: "P2" }) });
+    await userEvent.click(simpanSekarang());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(action).toHaveBeenCalled());
+  });
+
+  it("still refuses wrong formats, showing the step that has them", async () => {
+    const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", alamat: "x", rt: "09" } });
+    await userEvent.click(simpanSekarang());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(stepTitle()).toBe("Alamat & Tempat Tinggal");
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it("Simpan Data on step 8 also asks first when data is incomplete", async () => {
+    setup({ initialDraft: validDraft({ alamat: "" }) });
+    await goToStep(8);
+    await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
+    expect(sheet()).toHaveTextContent("Masih ada 1 isian kosong.");
   });
 });

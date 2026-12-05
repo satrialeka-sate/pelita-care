@@ -19,6 +19,15 @@ describe("BadgePrioritas", () => {
     expect(badge.className).toContain(bg);
     expect(screen.getByTestId("badge-dot").className).toContain(dot);
   });
+
+  // Revisi 1 §5.5: a lansia without priority is "Belum dinilai", in grey.
+  it("renders no priority as a grey 'Belum dinilai' badge", () => {
+    render(<BadgePrioritas prioritas={null} />);
+    const badge = screen.getByText("Belum dinilai").closest("span[data-prioritas]")!;
+    expect(badge).toHaveAttribute("data-prioritas", "belum");
+    expect(badge.className).toContain("bg-input");
+    expect(screen.getByTestId("badge-dot").className).toContain("bg-muted");
+  });
 });
 
 describe("AppBar", () => {

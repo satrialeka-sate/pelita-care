@@ -3,16 +3,18 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button, buttonClasses } from "@/components/ui/button";
 import type { RelawanOption } from "@/lib/data/relawan";
 import type { SimpanResult } from "@/lib/data/simpan-lansia";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/form-storage";
 import { uploadFoto, type FotoActions } from "@/lib/foto-upload";
-import { firstErrors, STEP_COUNT, stepOfField, stepSchema, type LansiaDraft } from "@/lib/lansia-schema";
+import { kelengkapanDraft, type IsianKurang } from "@/lib/kelengkapan";
+import { firstErrors, lansiaSchema, STEP_COUNT, stepOfField, stepSchema, type LansiaDraft } from "@/lib/lansia-schema";
 import { saranPrioritas } from "@/lib/saran-prioritas";
 import { FormProgress } from "./form-progress";
+import { KonfirmasiSheet } from "./konfirmasi-sheet";
 import { STEPS, type StepProps } from "./steps";
 
 export type LansiaFormProps = {
@@ -28,6 +30,8 @@ export type LansiaFormProps = {
   fotoActions: FotoActions;
   /** A photo is already stored (edit form). */
   adaFoto?: boolean;
+  /** Step to open on (edit links from the detail page); wins over a stored step. */
+  initialStep?: number;
 };
 
 const SAVE_FAILED = "Data belum tersimpan. Periksa koneksi lalu coba lagi.";
@@ -53,10 +57,11 @@ export function LansiaForm({
   action,
   fotoActions,
   adaFoto = false,
+  initialStep,
 }: LansiaFormProps) {
   const router = useRouter();
   const storageKey = draftKey(id);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialStep ?? 1);
   const [draft, setDraft] = useState(initialDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -64,6 +69,9 @@ export function LansiaForm({
   const [foto, setFoto] = useState<File | null>(null);
   // After the data is saved but the photo is not, retry as an update of that row.
   const [savedId, setSavedId] = useState(id);
+  // Revisi 1 §5.4: confirmation before saving incomplete data; the consent
+  // box is offered only if consent was not given when the sheet opened.
+  const [konfirmasi, setKonfirmasi] = useState<{ kurang: IsianKurang[]; tanyaPersetujuan: boolean } | null>(null);
   const restored = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -75,8 +83,8 @@ export function LansiaForm({
     if (!stored) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser storage
     setDraft(stored.draft);
-    setStep(stored.step);
-  }, [storageKey, initialDraft]);
+    setStep(initialStep ?? stored.step);
+  }, [storageKey, initialDraft, initialStep]);
 
   useEffect(() => {
     if (restored.current && !saving) saveDraft(sessionStorage, storageKey, step, draft);
@@ -103,7 +111,7 @@ export function LansiaForm({
 
   const goTo = (next: number) => {
     // PRD 8.5: the suggestion is the default priority, the officer may change it.
-    if (next === 7 && !draft.prioritas) setDraft((d) => ({ ...d, prioritas: saranPrioritas(d).prioritas }));
+    if (next === 7 && !draft.prioritas) setDraft((d) => ({ ...d, prioritas: saranPrioritas(d)?.prioritas ?? "" }));
     setErrors({});
     setStep(next);
     setFocus("heading");
@@ -146,13 +154,27 @@ export function LansiaForm({
     setSaving(false);
   };
 
+  /** Check every format, then save, or ask first when fields are still empty. */
+  const trySave = () => {
+    const checked = lansiaSchema(today).safeParse(draft);
+    if (!checked.success) {
+      const found = firstErrors(checked.error);
+      return showErrors(found, stepOfField(Object.keys(found)[0]));
+    }
+    if (foto && !draft.tanggal_foto.trim()) return showErrors({ tanggal_foto: "Isi tanggal foto" }, STEP_COUNT);
+    const { kurang } = kelengkapanDraft(draft);
+    if (kurang.length > 0) return setKonfirmasi({ kurang, tanyaPersetujuan: !draft.setuju_didata });
+    void save();
+  };
+
+  const closeKonfirmasi = useCallback(() => setKonfirmasi(null), []);
+
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const checked = stepSchema(step, today).safeParse(draft);
     if (!checked.success) return showErrors(firstErrors(checked.error));
     if (step < STEP_COUNT) return goTo(step + 1);
-    if (foto && !draft.tanggal_foto.trim()) return showErrors({ tanggal_foto: "Isi tanggal foto" });
-    void save();
+    trySave();
   };
 
   const { title, subtitle, Component } = STEPS[step - 1];
@@ -201,7 +223,15 @@ export function LansiaForm({
             adaFoto={adaFoto}
           />
         </div>
-        <ActionBar>
+        <ActionBar
+          above={
+            step < STEP_COUNT && (
+              <Button variant="ghost" onClick={trySave} disabled={saving || !draft.nama_lengkap.trim()}>
+                Simpan Sekarang
+              </Button>
+            )
+          }
+        >
           {step === 1 ? (
             <Link href={cancelHref} className={buttonClasses("secondary")}>
               Kembali
@@ -216,6 +246,18 @@ export function LansiaForm({
           </Button>
         </ActionBar>
       </form>
+      {konfirmasi && (
+        <KonfirmasiSheet
+          kurang={konfirmasi.kurang}
+          setujuDidata={konfirmasi.tanyaPersetujuan ? draft.setuju_didata : null}
+          onSetujuDidata={(value) => set("setuju_didata", value)}
+          onSimpan={() => {
+            setKonfirmasi(null);
+            void save();
+          }}
+          onBatal={closeKonfirmasi}
+        />
+      )}
     </main>
   );
 }
