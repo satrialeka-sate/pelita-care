@@ -61,6 +61,22 @@ describe("getLaporan (PRD 6.4)", () => {
     expect(laporan).not.toHaveProperty("foto_lansia");
   });
 
+  // Revisi 1 §3.1: the report header shows the lansia's newest photo.
+  it("reads the lansia from v_lansia for its profile photo, without sending the path", async () => {
+    expect(LAPORAN_COLUMNS).toContain(
+      "lansia:v_lansia!lansia_id(id, nama_lengkap, prioritas, setuju_difoto, foto_path, foto_thumb_path)",
+    );
+    const { db } = fakeSupabase({ data: row });
+    const laporan = await getLaporan(db, ID);
+    expect(laporan?.lansia).toEqual({
+      id: LANSIA,
+      nama_lengkap: "Siti Aminah",
+      prioritas: "P1",
+      setuju_difoto: true,
+      foto_url: null,
+    });
+  });
+
   it("lists both volunteers", async () => {
     const { db } = fakeSupabase({ data: { ...row, relawan_2: { nama: "Rilki" }, foto_lansia: [] } });
     await expect(getLaporan(db, ID)).resolves.toMatchObject({ relawan: ["Endah", "Rilki"], foto_url: null });
