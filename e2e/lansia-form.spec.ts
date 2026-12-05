@@ -200,7 +200,7 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     for (let i = 0; i < 7; i++) await lanjut(page);
     await stepTitle(page, "Foto & Persetujuan");
 
-    const upload = page.getByLabel(/Ambil atau unggah foto/);
+    const upload = page.getByLabel("Galeri", { exact: true });
     await expect(upload).toBeDisabled();
     await page.getByRole("checkbox", { name: "Setuju difoto" }).check();
     await upload.setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG_1X1 });

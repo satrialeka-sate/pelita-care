@@ -19,6 +19,7 @@ const ID = "d0000000-0000-4000-8000-000000000001";
 const LANSIA = "b0000000-0000-4000-8000-000000000001";
 const TODAY = "2026-12-02";
 const FILE = "c0000000-0000-4000-8000-000000000001.jpg";
+const THUMB_FILE = "c0000000-0000-4000-8000-000000000001_t.jpg";
 const PATH = `kunjungan/${ID}/${FILE}`;
 
 const row = {
@@ -161,7 +162,7 @@ function withStorage(results: QueryResult[], storage: Storage = {}) {
   const fake = fakeSupabase(...results);
   const bucket = {
     createSignedUploadUrl: vi.fn(async () => storage.upload ?? { data: { signedUrl: "https://x/up" }, error: null }),
-    list: vi.fn(async () => storage.list ?? { data: [{ name: FILE }], error: null }),
+    list: vi.fn(async () => storage.list ?? { data: [{ name: FILE }, { name: THUMB_FILE }], error: null }),
     remove: vi.fn(async () => ({ error: null })),
   };
   const from = vi.fn(() => bucket);
@@ -174,43 +175,40 @@ const state = (overrides: object = {}) => ({
 });
 
 describe("mintaUploadFotoKunjungan (server picks the path, consent required)", () => {
-  it("signs a random path in the visit's folder", async () => {
+  it("signs a random JPEG path and its thumbnail in the visit's folder", async () => {
     const { db, from, bucket } = withStorage([state()]);
-    const result = await mintaUploadFotoKunjungan(db, ID, "image/jpeg");
-    expect(result).toMatchObject({ ok: true, signedUrl: "https://x/up" });
+    const result = await mintaUploadFotoKunjungan(db, ID);
+    expect(result).toMatchObject({ ok: true, signedUrl: "https://x/up", thumbSignedUrl: "https://x/up" });
     const path = (result as { path: string }).path;
     expect(path).toMatch(new RegExp(`^kunjungan/${ID}/[0-9a-f-]{36}\\.jpg$`));
     expect(from).toHaveBeenCalledWith("foto-lansia");
-    expect(bucket.createSignedUploadUrl).toHaveBeenCalledWith(path);
+    expect(bucket.createSignedUploadUrl).toHaveBeenNthCalledWith(1, path);
+    expect(bucket.createSignedUploadUrl).toHaveBeenNthCalledWith(2, path.replace(/\.jpg$/, "_t.jpg"));
   });
 
-  it("refuses bad ids, file types, missing or sent visits, and no consent", async () => {
-    await expect(mintaUploadFotoKunjungan(withStorage([]).db, "x", "image/jpeg")).resolves.toEqual({
+  it("refuses bad ids, missing or sent visits, and no consent", async () => {
+    await expect(mintaUploadFotoKunjungan(withStorage([]).db, "x")).resolves.toEqual({
       ok: false,
       error: "Data kunjungan tidak ditemukan.",
     });
-    await expect(mintaUploadFotoKunjungan(withStorage([]).db, ID, "image/gif")).resolves.toEqual({
-      ok: false,
-      error: "Foto harus berformat JPG, PNG, atau WebP",
-    });
-    await expect(mintaUploadFotoKunjungan(withStorage([{ data: null }]).db, ID, "image/jpeg")).resolves.toEqual({
+    await expect(mintaUploadFotoKunjungan(withStorage([{ data: null }]).db, ID)).resolves.toEqual({
       ok: false,
       error: "Data kunjungan tidak ditemukan.",
     });
     await expect(
-      mintaUploadFotoKunjungan(withStorage([state({ status: "selesai" })]).db, ID, "image/jpeg"),
+      mintaUploadFotoKunjungan(withStorage([state({ status: "selesai" })]).db, ID),
     ).resolves.toEqual({ ok: false, error: "Laporan ini sudah dikirim." });
     await expect(
-      mintaUploadFotoKunjungan(withStorage([state({ lansia: { setuju_difoto: false } })]).db, ID, "image/jpeg"),
+      mintaUploadFotoKunjungan(withStorage([state({ lansia: { setuju_difoto: false } })]).db, ID),
     ).resolves.toEqual({ ok: false, error: "Foto hanya boleh diunggah bila lansia setuju difoto" });
   });
 
   it("throws when storage cannot sign, or the state cannot be read", async () => {
     await expect(
-      mintaUploadFotoKunjungan(withStorage([state()], { upload: { data: null, error: { message: "x" } } }).db, ID, "image/png"),
+      mintaUploadFotoKunjungan(withStorage([state()], { upload: { data: null, error: { message: "x" } } }).db, ID),
     ).rejects.toThrow("Foto gagal diunggah.");
     await expect(
-      mintaUploadFotoKunjungan(withStorage([{ error: { message: "x" } }]).db, ID, "image/png"),
+      mintaUploadFotoKunjungan(withStorage([{ error: { message: "x" } }]).db, ID),
     ).rejects.toThrow("Data foto tidak dapat dimuat.");
   });
 });
@@ -221,10 +219,10 @@ describe("simpanFotoKunjungan [OWASP A01:2021]", () => {
     const { db, bucket, queries, callsOf } = withStorage([state(), { data: [{ path: lama, thumb_path: null }] }]);
     await expect(simpanFotoKunjungan(db, ID, PATH)).resolves.toEqual({ ok: true });
     expect(callsOf(0, "select")).toEqual([["status, tanggal, lansia_id, lansia:lansia_id(setuju_difoto)"]]);
-    expect(bucket.list).toHaveBeenCalledWith(`kunjungan/${ID}`, { search: FILE });
+    expect(bucket.list).toHaveBeenCalledWith(`kunjungan/${ID}`, { search: "c0000000-0000-4000-8000-000000000001" });
     expect(queries[1].table).toBe("rpc:tambah_foto_lansia");
     expect(callsOf(1, "args")).toEqual([
-      [{ p_lansia_id: LANSIA, p_path: PATH, p_thumb_path: null, p_tanggal: TODAY, p_kunjungan_id: ID }],
+      [{ p_lansia_id: LANSIA, p_path: PATH, p_thumb_path: `kunjungan/${ID}/${THUMB_FILE}`, p_tanggal: TODAY, p_kunjungan_id: ID }],
     ]);
     expect(bucket.remove).toHaveBeenCalledWith([lama]);
   });
@@ -240,6 +238,8 @@ describe("simpanFotoKunjungan [OWASP A01:2021]", () => {
     `${ID}/${FILE}`,
     `kunjungan/${ID}/../x.jpg`,
     `kunjungan/${ID}/${FILE}.exe`,
+    `kunjungan/${ID}/${THUMB_FILE}`,
+    `kunjungan/${ID}/c0000000-0000-4000-8000-000000000001.png`,
   ])("refuses a path the server did not issue for this visit: %s", async (path) => {
     const { db, queries } = withStorage([]);
     await expect(simpanFotoKunjungan(db, ID, path)).resolves.toEqual({ ok: false, error: "Foto tidak valid." });
@@ -261,6 +261,9 @@ describe("simpanFotoKunjungan [OWASP A01:2021]", () => {
     ).resolves.toMatchObject({ ok: false });
     await expect(
       simpanFotoKunjungan(withStorage([state()], { list: { data: [], error: null } }).db, ID, PATH),
+    ).resolves.toEqual({ ok: false, error: "Foto gagal diunggah." });
+    await expect(
+      simpanFotoKunjungan(withStorage([state()], { list: { data: [{ name: FILE }], error: null } }).db, ID, PATH),
     ).resolves.toEqual({ ok: false, error: "Foto gagal diunggah." });
     await expect(
       simpanFotoKunjungan(withStorage([state()], { list: { data: null, error: { message: "x" } } }).db, ID, PATH),
