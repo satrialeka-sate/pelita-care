@@ -125,6 +125,12 @@ export function PetaSebaran({ data }: { data: Sebaran }) {
         ))}
       </div>
       <TotalCard total={data.total} />
+      {(data.tanpaRt > 0 || data.belumDinilai > 0) && (
+        <ul className="flex flex-col gap-1 text-body-s text-text-2">
+          {data.tanpaRt > 0 && <li>{data.tanpaRt} lansia belum ada RT</li>}
+          {data.belumDinilai > 0 && <li>{data.belumDinilai} lansia belum dinilai</li>}
+        </ul>
+      )}
     </div>
   );
 }

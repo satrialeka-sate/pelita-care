@@ -220,6 +220,14 @@ export function stepSchema(step: number, today: string) {
   return step === 7 ? z.object(shapes(today)[6]).superRefine(checkAlasan) : z.object(shapes(today)[step - 1]);
 }
 
+/** ?langkah= of the edit page (links from the detail page, Revisi 1 §5.5); anything else is ignored. */
+export function parseLangkah(value: string | string[] | undefined): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw || !/^\d$/.test(raw)) return undefined;
+  const step = Number(raw);
+  return step >= 1 && step <= STEP_COUNT ? step : undefined;
+}
+
 /** Step (1-8) holding a field, from an error key such as "kontak_1.no_hp"; unknown keys go to the last step. */
 export function stepOfField(key: string): number {
   const field = key.split(".")[0];

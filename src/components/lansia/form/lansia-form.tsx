@@ -28,6 +28,8 @@ export type LansiaFormProps = {
   fotoActions: FotoActions;
   /** A photo is already stored (edit form). */
   adaFoto?: boolean;
+  /** Step to open on (edit links from the detail page); wins over a stored step. */
+  initialStep?: number;
 };
 
 const SAVE_FAILED = "Data belum tersimpan. Periksa koneksi lalu coba lagi.";
@@ -53,10 +55,11 @@ export function LansiaForm({
   action,
   fotoActions,
   adaFoto = false,
+  initialStep,
 }: LansiaFormProps) {
   const router = useRouter();
   const storageKey = draftKey(id);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialStep ?? 1);
   const [draft, setDraft] = useState(initialDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -75,8 +78,8 @@ export function LansiaForm({
     if (!stored) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser storage
     setDraft(stored.draft);
-    setStep(stored.step);
-  }, [storageKey, initialDraft]);
+    setStep(initialStep ?? stored.step);
+  }, [storageKey, initialDraft, initialStep]);
 
   useEffect(() => {
     if (restored.current && !saving) saveDraft(sessionStorage, storageKey, step, draft);

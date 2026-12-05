@@ -52,14 +52,14 @@ describe("getLansiaPilihan (prefill ?lansia=<id>, PRD 6.2)", () => {
 });
 
 describe("cariLansia (lansia search in the schedule form)", () => {
-  it("searches active lansia, P1 first then A-Z, at most 8", async () => {
+  it("searches active lansia, P1 first, Belum dinilai last, then A-Z, at most 8", async () => {
     const { db, queries, callsOf } = fakeSupabase({ data: [pilihan] });
     await expect(cariLansia(db, "siti")).resolves.toEqual([pilihan]);
     expect(queries[0].table).toBe("lansia");
     expect(callsOf(0, "eq")).toEqual([["status", "aktif"]]);
     expect(callsOf(0, "or")).toEqual([["nama_lengkap.ilike.*siti*,nama_panggilan.ilike.*siti*,kode.ilike.*siti*"]]);
     expect(callsOf(0, "order")).toEqual([
-      ["prioritas", { ascending: true }],
+      ["prioritas", { ascending: true, nullsFirst: false }],
       ["nama_lengkap", { ascending: true }],
     ]);
     expect(callsOf(0, "limit")).toEqual([[8]]);

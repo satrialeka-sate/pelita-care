@@ -30,7 +30,7 @@ export type LaporanData = {
   catatan_laporan: string | null;
   /** 10-minute signed URL of the visit photo. */
   foto_url: string | null;
-  lansia: { id: string; nama_lengkap: string; prioritas: string; setuju_difoto: boolean };
+  lansia: { id: string; nama_lengkap: string; prioritas: string | null; setuju_difoto: boolean };
   relawan: string[];
 };
 

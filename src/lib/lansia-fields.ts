@@ -96,7 +96,8 @@ export const LANSIA_FIELDS: readonly LansiaField[] = FIELDS;
 // in the form, the detail page or the export.
 type Source = (typeof FIELDS)[number]["source"];
 type CoveredColumn = Extract<Source, { kind: "column" }>["column"] | Extract<Source, { kind: "need" }>["flag" | "note"];
-type Bookkeeping = "id" | "created_at" | "updated_at";
+// data_lengkap is derived by v_lansia from other columns (Revisi 1 §5.2).
+type Bookkeeping = "id" | "created_at" | "updated_at" | "data_lengkap";
 type Uncovered = Exclude<LansiaColumn, CoveredColumn | Bookkeeping>;
 type AssertNone<T extends never> = T;
 /** Fails type checking (naming the column) if a lansia column is missing. */

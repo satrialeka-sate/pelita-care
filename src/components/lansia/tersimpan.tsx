@@ -5,23 +5,21 @@ import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { buttonClasses } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { cn } from "@/components/ui/cn";
-import { initials } from "@/lib/format";
-import type { Prioritas } from "@/lib/options";
-import { AVATAR_COLOR } from "./lansia-card";
+import { initials, rtLabel } from "@/lib/format";
+import { avatarColor } from "./lansia-card";
 
 export type LansiaRingkas = {
   id: string;
   nama_lengkap: string;
   nama_panggilan: string | null;
-  rt: string;
+  rt: string | null;
   rw: string;
-  prioritas: string;
+  prioritas: string | null;
 };
 
 /** Data Tersimpan (PRD 5.6, Figma 1.7): confirmation and next steps after saving. */
 export function DataTersimpan({ lansia }: { lansia: LansiaRingkas }) {
   const cardId = useId();
-  const prioritas = lansia.prioritas as Prioritas;
   const sebutan = lansia.nama_panggilan || lansia.nama_lengkap;
 
   return (
@@ -41,7 +39,7 @@ export function DataTersimpan({ lansia }: { lansia: LansiaRingkas }) {
           aria-hidden
           className={cn(
             "flex size-14 shrink-0 items-center justify-center rounded-full text-label",
-            AVATAR_COLOR[prioritas],
+            avatarColor(lansia.prioritas),
           )}
         >
           {initials(lansia.nama_lengkap)}
@@ -51,13 +49,13 @@ export function DataTersimpan({ lansia }: { lansia: LansiaRingkas }) {
             {lansia.nama_lengkap}
           </h2>
           <p className="text-body-s text-text-2">
-            RT {lansia.rt} · RW {lansia.rw}
+            {rtLabel(lansia.rt)} · RW {lansia.rw}
           </p>
-          <BadgePrioritas prioritas={prioritas} />
+          <BadgePrioritas prioritas={lansia.prioritas} />
         </div>
       </section>
 
-      {prioritas === "P1" && (
+      {lansia.prioritas === "P1" && (
         <Callout tone="warning" icon={Clock} title="Langkah berikutnya">
           Jadwalkan kunjungan dalam 1–2 hari.
         </Callout>

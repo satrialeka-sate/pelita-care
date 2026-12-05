@@ -14,7 +14,7 @@ describe("buildSebaran (PRD 5.7)", () => {
   it("always lists RT 01–08 in order, zero-filled", () => {
     const { rts } = buildSebaran([]);
     expect(rts.map((r) => r.rt)).toEqual(["01", "02", "03", "04", "05", "06", "07", "08"]);
-    expect(rts[0]).toEqual({ rt: "01", total: 0, counts: { P1: 0, P2: 0, P3: 0, P4: 0 }, perhatian: null });
+    expect(rts[0]).toEqual({ rt: "01", total: 0, counts: { P1: 0, P2: 0, P3: 0, P4: 0 }, belumDinilai: 0, perhatian: null });
   });
 
   it("sums the counts per RT", () => {
@@ -42,7 +42,7 @@ describe("buildSebaran (PRD 5.7)", () => {
       { rt: "01", prioritas: null, jumlah: 3 },
     ]);
     expect(sebaran.tanpaRt).toBe(3);
-    expect(sebaran.belumDinilai).toBe(3);
+    expect(sebaran.belumDinilai).toBe(4);
     expect(sebaran.rts[0]).toMatchObject({ total: 17, belumDinilai: 3 });
     expect(sebaran.total).toEqual({ P1: 5, P2: 4, P3: 6, P4: 13 });
   });
