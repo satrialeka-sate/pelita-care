@@ -31,6 +31,8 @@ const laporan = (overrides: Partial<LaporanData> = {}): LaporanData => ({
   rekomendasi_prioritas: null,
   catatan_laporan: null,
   foto_url: null,
+  ada_foto: false,
+  galeriPenuh: null,
   lansia: {
     id: "b0000000-0000-4000-8000-000000000001",
     nama_lengkap: "Siti Aminah",
@@ -183,6 +185,34 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
+  // Revisi 1 §6.1 no. 4: a report photo can push the oldest one out of the gallery.
+  it("warns before a photo pushes the oldest one out of a full gallery", async () => {
+    const { user } = setup({ laporan: laporan({ galeriPenuh: "2026-10-01" }) });
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    const sheet = await screen.findByRole("dialog", { name: "Galeri sudah penuh" });
+    expect(sheet).toHaveTextContent("Galeri sudah penuh (9 foto). Foto tanggal 1 Okt 2026 akan dihapus otomatis.");
+    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lanjutkan" }));
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toBeInTheDocument();
+  });
+
+  it("does not warn again once the report has its own photo", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    const { action, user } = setup({ laporan: laporan({ galeriPenuh: "2026-10-01" }) });
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lanjutkan" }));
+    await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("explains why there is no photo without consent", () => {
     setup({ laporan: laporan({ lansia: { ...laporan().lansia, setuju_difoto: false } }) });
     expect(screen.getByText("Lansia tidak setuju difoto, jadi foto tidak bisa ditambahkan.")).toBeInTheDocument();
@@ -248,6 +278,13 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("a sent report without a photo says so", () => {
     setup({ laporan: laporan({ status: "selesai", kehadiran: "ditunda" }) });
     expect(screen.getByText("Tidak ada foto.")).toBeInTheDocument();
+  });
+
+  // Revisi 1 §6.6: the report photo lives in the gallery and can be pushed out.
+  it("a sent report whose photo left the gallery says so", () => {
+    setup({ laporan: laporan({ status: "selesai", kehadiran: "ditunda", ada_foto: true }) });
+    expect(screen.getByText("Foto kunjungan sudah tidak ada di galeri.")).toBeInTheDocument();
+    expect(screen.queryByText("Tidak ada foto.")).not.toBeInTheDocument();
   });
 
   it("the back button returns to that day's schedule", () => {
