@@ -85,15 +85,16 @@ create temp table sneaky as select * from simpan_lansia(
   pg_temp.kontak()
 );
 select is(
-  (select l.kode || '|' || l.rw || '|' || coalesce(l.foto_path, 'null') || '|' || (l.id <> '00000000-0000-4000-8000-000000000bad')::text
+  (select l.kode || '|' || l.rw || '|' || (select count(*) from foto_lansia f where f.lansia_id = l.id) || '|' || (l.id <> '00000000-0000-4000-8000-000000000bad')::text
    || '|' || (l.created_at > '2020-01-01')::text
    from lansia l where l.id = (select id from sneaky)),
-  'PC-RW03-0002|03|null|true|true',
+  'PC-RW03-0002|03|0|true|true',
   'id, kode, foto_path, rw and created_at in the payload are ignored [OWASP A04]'
 );
 
 -- ------------------------------------------------------------- update
-update lansia set foto_path = 'foto/uji.jpg' where id = (select id from saved);
+update lansia set setuju_difoto = true where id = (select id from saved);
+select tambah_foto_lansia((select id from saved), 'foto/uji.jpg', null, current_date, null);
 create temp table updated as select * from simpan_lansia(
   (select id from saved),
   pg_temp.profil(jsonb_build_object('nama_lengkap', 'Lansia Diubah', 'butuh_pangan', false, 'ket_pangan', null)),
@@ -107,7 +108,7 @@ select is(
   'update replaces the profile values'
 );
 select is(
-  (select foto_path from lansia where id = (select id from saved)),
+  (select foto_path from v_lansia where id = (select id from saved)),
   'foto/uji.jpg',
   'update keeps the stored photo (photos are uploaded separately)'
 );
