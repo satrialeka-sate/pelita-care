@@ -100,8 +100,8 @@ select is(
 );
 
 -- ------------------------------------------- constraints: negative + edges
-select throws_ok($$ select pg_temp.insert_lansia('{"setuju_didata": false}') $$, '23514', null,
-  'cannot save without consent to be recorded (rule 8.10)');
+select lives_ok($$ select pg_temp.insert_lansia('{"setuju_didata": false}') $$,
+  'can save before consent is recorded (Revisi 1 §5.7 replaces rule 8.10)');
 select throws_ok($$ select pg_temp.insert_lansia('{"setuju_didata": null}') $$, '23502', null,
   'consent cannot be left empty');
 

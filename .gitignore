@@ -53,3 +53,6 @@ supabase/.branches/
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Revisi PRD (feedback klien) stays local, like the main PRD
+/PRD Revisi*.md
