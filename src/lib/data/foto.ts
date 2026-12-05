@@ -33,24 +33,29 @@ type FotoPaths = { foto_path: string | null; foto_thumb_path: string | null; set
 export type WithFotoUrl<T> = Omit<T, "foto_path" | "foto_thumb_path"> & { foto_url: string | null };
 
 /** The file an avatar shows: the thumbnail, or the main photo from before thumbnails. */
-const avatarPath = (row: Partial<FotoPaths>) => {
-  const path = row.setuju_difoto ? (row.foto_thumb_path ?? row.foto_path) : null;
-  return path && SAFE_PATH.test(path) ? path : null;
-};
+const avatarPath = (row: Partial<FotoPaths>) => (row.setuju_difoto ? (row.foto_thumb_path ?? row.foto_path ?? null) : null);
 
 /**
- * Replaces each row's photo paths with a 10-minute signed URL of its
- * thumbnail, all signed in one Storage call (Revisi 1 §3.3), so paths never
- * reach the browser. No consent, no photo (PRD 8.10). A failed signature
- * just shows the initials.
+ * 10-minute signed URLs for many files in one Storage call (Revisi 1 §3.3).
+ * Suspicious paths are never signed [OWASP A01:2021]; a file that cannot be
+ * signed is simply missing from the map.
+ */
+async function signMany(db: Db, candidates: Array<string | null>): Promise<Map<string, string>> {
+  const paths = [...new Set(candidates.filter((p): p is string => p !== null && SAFE_PATH.test(p)))];
+  const urls = new Map<string, string>();
+  if (paths.length === 0) return urls;
+  const { data } = await db.storage.from(FOTO_BUCKET).createSignedUrls(paths, FOTO_URL_SECONDS);
+  for (const { path, signedUrl, error } of data ?? []) if (path && signedUrl && !error) urls.set(path, signedUrl);
+  return urls;
+}
+
+/**
+ * Replaces each row's photo paths with a signed URL of its thumbnail, so
+ * paths never reach the browser. No consent, no photo (PRD 8.10). A failed
+ * signature just shows the initials.
  */
 export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[]): Promise<WithFotoUrl<T>[]> {
-  const paths = [...new Set(rows.map(avatarPath).filter((p): p is string => p !== null))];
-  const urls = new Map<string, string>();
-  if (paths.length > 0) {
-    const { data } = await db.storage.from(FOTO_BUCKET).createSignedUrls(paths, FOTO_URL_SECONDS);
-    for (const { path, signedUrl, error } of data ?? []) if (path && signedUrl && !error) urls.set(path, signedUrl);
-  }
+  const urls = await signMany(db, rows.map(avatarPath));
   return rows.map((row) => {
     const path = avatarPath(row);
     const rest: Partial<FotoPaths> = { ...row };
@@ -58,6 +63,57 @@ export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[
     delete rest.foto_thumb_path;
     return { ...(rest as Omit<T, "foto_path" | "foto_thumb_path">), foto_url: path ? (urls.get(path) ?? null) : null };
   });
+}
+
+/** One photo of the gallery as the browser sees it: no paths. */
+export type GaleriFoto = { id: string; thumbUrl: string | null; tanggal: string; kunjunganTanggal: string | null };
+export type Galeri = { fotos: GaleriFoto[]; heroUrl: string | null };
+
+const GALERI_MAX = 9;
+const GALERI_FAILED = "Foto tidak dapat dimuat.";
+type GaleriRow = {
+  id: string;
+  path: string;
+  thumb_path: string | null;
+  tanggal_foto: string;
+  kunjungan: { tanggal: string } | null;
+};
+
+/**
+ * The lansia's gallery for the detail page (Revisi 1 §6.4): newest nine
+ * first, thumbnails plus the newest main photo (the hero) signed together.
+ */
+export async function getGaleri(db: Db, lansiaId: string): Promise<Galeri> {
+  if (!isUuid(lansiaId)) return { fotos: [], heroUrl: null };
+  const { data, error } = await db
+    .from("foto_lansia")
+    .select("id, path, thumb_path, tanggal_foto, kunjungan:kunjungan_id(tanggal)")
+    .eq("lansia_id", lansiaId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(GALERI_MAX);
+  failIf(error, GALERI_FAILED);
+  const rows = (data ?? []) as GaleriRow[];
+  const thumbs = rows.map((r) => r.thumb_path ?? r.path);
+  const hero = rows[0]?.path ?? null;
+  const urls = await signMany(db, [...thumbs, hero]);
+  return {
+    heroUrl: hero ? (urls.get(hero) ?? null) : null,
+    fotos: rows.map((r, i) => ({
+      id: r.id,
+      thumbUrl: urls.get(thumbs[i]) ?? null,
+      tanggal: r.tanggal_foto,
+      kunjunganTanggal: r.kunjungan?.tanggal ?? null,
+    })),
+  };
+}
+
+/** Signed URL of one gallery photo's main file, when the viewer needs it. */
+export async function getFotoUtama(db: Db, fotoId: string): Promise<string | null> {
+  if (!isUuid(fotoId)) return null;
+  const { data, error } = await db.from("foto_lansia").select("path").eq("id", fotoId).maybeSingle();
+  failIf(error, GALERI_FAILED);
+  return getFotoUrl(db, data?.path ?? null);
 }
 
 // ------------------------------------------------------------ uploads

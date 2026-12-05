@@ -4,7 +4,6 @@ import { lansiaDetail } from "@/test/fixtures";
 import { DetailSectionCard } from "./detail-section-card";
 import { KelengkapanCard } from "./kelengkapan-card";
 import { NoteCard } from "./note-card";
-import { PhotoCard } from "./photo-card";
 import { PriorityCard } from "./priority-card";
 import { ProfileCard } from "./profile-card";
 
@@ -54,6 +53,13 @@ describe("DetailSectionCard", () => {
 });
 
 describe("ProfileCard", () => {
+  // Revisi 1 §3.2: the large photo is the top of the profile card.
+  it("puts the photo hero first", () => {
+    render(<ProfileCard lansia={lansiaDetail()} hero={<div data-testid="hero" />} />);
+    const card = screen.getByRole("region", { name: "Profil" });
+    expect(card.firstElementChild).toBe(screen.getByTestId("hero"));
+  });
+
   it("shows identity, priority, status, kode and date, and the three tiles", () => {
     render(<ProfileCard lansia={lansiaDetail()} />);
     expect(screen.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeInTheDocument();
@@ -96,12 +102,11 @@ describe("ProfileCard", () => {
   });
 
   // Revisi 1 §5.5
-  it("shows dashes, a grey avatar and 'Belum dinilai' for empty gender, RT and priority", () => {
+  it("shows dashes and 'Belum dinilai' for empty gender, RT and priority", () => {
     render(<ProfileCard lansia={lansiaDetail({ usia: null, jenis_kelamin: null, rt: null, prioritas: null })} />);
     expect(screen.getByText("Jenis kelamin").previousSibling).toHaveTextContent("—");
     expect(screen.getByText("–/03")).toBeInTheDocument();
     expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
-    expect(screen.getByText("SA").className).toContain("bg-input");
   });
 });
 
@@ -147,21 +152,6 @@ describe("NoteCard (Catatan Terbatas)", () => {
   });
 });
 
-describe("PhotoCard", () => {
-  it("shows the signed photo and its date", () => {
-    render(<PhotoCard url="https://x/signed" tanggal="2026-11-03" nama="Siti Aminah" />);
-    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/signed");
-    expect(screen.getByText("Tanggal foto: 3 Nov 2026")).toBeInTheDocument();
-  });
-
-  it("says there is no photo yet (photo is optional, rule 8.10)", () => {
-    render(<PhotoCard url={null} tanggal={null} nama="Siti Aminah" />);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Belum ada foto")).toBeInTheDocument();
-  });
-});
-
-// Revisi 1 §5.5: yellow box listing what is missing, each item opening its step.
 describe("KelengkapanCard", () => {
   const ID = "b0000000-0000-4000-8000-000000000001";
   const ubah = (langkah: number) => `/database/lansia/${ID}/ubah?langkah=${langkah}`;

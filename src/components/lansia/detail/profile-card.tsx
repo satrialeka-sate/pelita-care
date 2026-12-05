@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -5,22 +6,20 @@ import { cn } from "@/components/ui/cn";
 import type { LansiaDetail } from "@/lib/data/lansia";
 import { formatTanggal, usiaLabel } from "@/lib/format";
 import { fieldByColumn, optionLabel } from "@/lib/lansia-fields";
-import { LansiaAvatar } from "../lansia-avatar";
 
 // Same labels (and legacy-value fallback) as the rest of the app.
 const label = (column: "status" | "jenis_kelamin", value: string | null) =>
   value ? optionLabel(fieldByColumn(column)!, value) : "—";
 
-/** Top card of the detail page (PRD 5.4). */
-export function ProfileCard({ lansia }: { lansia: LansiaDetail }) {
+/** Top card of the detail page (PRD 5.4); the photo hero comes first (Revisi 1 §3.2). */
+export function ProfileCard({ lansia, hero }: { lansia: LansiaDetail; hero?: ReactNode }) {
   const kontak1 = lansia.kontak.find((k) => k.urutan === 1);
   const aktif = lansia.status === "aktif";
 
   return (
     <section aria-label="Profil" className="flex flex-col gap-4 rounded-3xl bg-surface p-4 shadow-sm">
+      {hero}
       <div className="flex items-center gap-4">
-        {/* The large photo comes with the detail hero (Revisi 1 §3.2, #96). */}
-        <LansiaAvatar nama={lansia.nama_lengkap} prioritas={lansia.prioritas} fotoUrl={null} size="lg" />
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <h2 className="text-h2 text-navy">{lansia.nama_lengkap}</h2>
           {lansia.nama_panggilan && <p className="text-body-s text-text-2">Panggilan: {lansia.nama_panggilan}</p>}
