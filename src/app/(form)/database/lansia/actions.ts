@@ -1,6 +1,6 @@
 "use server";
 
-import { mintaUploadFoto, simpanFoto } from "@/lib/data/foto";
+import { hapusFoto, mintaUploadFoto, simpanFoto } from "@/lib/data/foto";
 import { simpanLansia, type SimpanResult } from "@/lib/data/simpan-lansia";
 import { todayJakarta } from "@/lib/format";
 import { getDb } from "@/lib/supabase/server";
@@ -24,4 +24,9 @@ export async function mintaUploadFotoAction(id: string, type: string) {
 /** Records a photo uploaded through mintaUploadFotoAction. */
 export async function simpanFotoAction(id: string, path: string, tanggal: string) {
   return simpanFoto(getDb(), String(id), String(path), String(tanggal), todayJakarta());
+}
+
+/** Deletes one gallery photo and its files (Revisi 1 §6.1 no. 8). */
+export async function hapusFotoAction(fotoId: string) {
+  return hapusFoto(getDb(), String(fotoId));
 }

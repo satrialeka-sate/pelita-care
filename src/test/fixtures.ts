@@ -50,6 +50,7 @@ export function lansiaDetail(overrides: Partial<LansiaDetail> = {}): LansiaDetai
     pic_relawan_id: "a0000000-0000-4000-8000-000000000001",
     catatan_terbatas: "Anak tinggal di luar kota",
     foto_path: null,
+    foto_thumb_path: null,
     tanggal_foto: null,
     setuju_didata: true,
     data_lengkap: true,

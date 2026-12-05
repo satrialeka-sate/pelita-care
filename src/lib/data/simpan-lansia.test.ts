@@ -70,9 +70,10 @@ describe("simpanLansia (PRD 5.5: one transaction, validated on the server)", () 
 
   // PRD 8.10: withdrawing consent to be photographed removes the stored photo.
   it("looks for a photo to remove after an update without photo consent", async () => {
-    const { db, queries } = fakeSupabase(saved, { data: { setuju_difoto: false, foto_path: null } });
+    const { db, queries } = fakeSupabase(saved, { data: { setuju_difoto: false } }, { data: [] });
+    (db as unknown as { storage: unknown }).storage = { from: () => ({ remove: async () => ({ error: null }) }) };
     await simpanLansia(db, draft({ setuju_difoto: false }), { id: ID, today: TODAY });
-    expect(queries.map((q) => q.table)).toEqual(["rpc:simpan_lansia", "lansia"]);
+    expect(queries.map((q) => q.table)).toEqual(["rpc:simpan_lansia", "lansia", "foto_lansia"]);
   });
 
   it("keeps the photo when consent is given, and never checks on insert", async () => {
