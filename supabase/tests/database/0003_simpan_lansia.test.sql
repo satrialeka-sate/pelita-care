@@ -132,9 +132,10 @@ select throws_ok(
 );
 select is((select count(*)::int from lansia), 2, 'nothing is left behind after a failed save (one transaction)');
 
+create temp table tanpa_persetujuan as
+  select * from simpan_lansia(null, pg_temp.profil('{"setuju_didata": null}'), pg_temp.kontak());
 select is(
-  (select l.setuju_didata from simpan_lansia(null, pg_temp.profil('{"setuju_didata": null}'), pg_temp.kontak()) s
-   join lansia l on l.id = s.id),
+  (select setuju_didata from lansia where id = (select id from tanpa_persetujuan)),
   false,
   'consent not given yet -> stored as false (Revisi 1 §5.7 replaces rule 8.10)'
 );
