@@ -11,7 +11,7 @@ const AVATAR_COLOR: Record<Prioritas, string> = {
 };
 
 /** Initials colour by priority; grey for "Belum dinilai" (Revisi 1 §5.5). */
-const avatarColor = (prioritas: string | null) =>
+export const avatarColor = (prioritas: string | null) =>
   isPrioritas(prioritas) ? AVATAR_COLOR[prioritas] : "bg-input text-text-2";
 
 // Revisi 1 §3.1: square with slightly rounded corners, never round.

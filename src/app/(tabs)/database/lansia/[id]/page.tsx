@@ -5,14 +5,20 @@ import { Suspense } from "react";
 import { DetailSectionCard } from "@/components/lansia/detail/detail-section-card";
 import { KelengkapanCard } from "@/components/lansia/detail/kelengkapan-card";
 import { NoteCard } from "@/components/lansia/detail/note-card";
-import { PhotoCard } from "@/components/lansia/detail/photo-card";
 import { PriorityCard } from "@/components/lansia/detail/priority-card";
 import { ProfileCard } from "@/components/lansia/detail/profile-card";
+import { GaleriCard, GaleriProvider, HeroFoto } from "@/components/lansia/galeri/galeri";
 import { AppBar } from "@/components/ui/app-bar";
 import { buttonClasses } from "@/components/ui/button";
-import { getFotoUrl } from "@/lib/data/foto";
+import {
+  fotoUtamaAction,
+  hapusFotoAction,
+  mintaUploadFotoAction,
+  simpanFotoAction,
+} from "@/app/(form)/database/lansia/actions";
+import { getGaleri } from "@/lib/data/foto";
 import { getLansiaDetail } from "@/lib/data/lansia";
-import { formatTanggal } from "@/lib/format";
+import { formatTanggal, todayJakarta } from "@/lib/format";
 import { buildDetailSections } from "@/lib/lansia-detail";
 import { getDb } from "@/lib/supabase/server";
 
@@ -20,7 +26,8 @@ import { getDb } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Detail Lansia · Pelita Care" };
 
 // PRD 5.4. Everything is rendered on the server; masked values are produced
-// in buildDetailSections, and no lansia data is passed to client components.
+// in buildDetailSections. Only the name, priority and signed photo URLs go to
+// the gallery client components (Revisi 1 §6.4), never a path.
 export default function DetailLansiaPage({ params }: PageProps<"/database/lansia/[id]">) {
   return (
     <main className="flex flex-1 flex-col pb-8">
@@ -37,23 +44,38 @@ async function DetailContent({ params }: { params: PageProps<"/database/lansia/[
   const db = getDb();
   const lansia = await getLansiaDetail(db, id);
   if (!lansia) notFound();
-  const fotoUrl = await getFotoUrl(db, lansia.foto_path);
+  const galeri = lansia.setuju_difoto ? await getGaleri(db, lansia.id) : { fotos: [], heroUrl: null };
 
   return (
-    <div className="flex flex-col gap-4 px-4">
-      <ProfileCard lansia={lansia} />
-      <KelengkapanCard lansia={lansia} />
-      <PriorityCard lansia={lansia} />
-      {buildDetailSections(lansia).map((section) => (
-        <DetailSectionCard key={section.id} section={section} />
-      ))}
-      <NoteCard note={lansia.catatan_terbatas} />
-      <PhotoCard url={fotoUrl} tanggal={lansia.tanggal_foto} nama={lansia.nama_lengkap} />
-      <Link href={`/database/lansia/${lansia.id}/ubah`} className={buttonClasses("secondary", true)}>
-        Perbarui Data
-      </Link>
-      <p className="text-center text-caption text-text-2">Terakhir diperbarui {formatTanggal(lansia.updated_at)}</p>
-    </div>
+    <GaleriProvider
+      lansiaId={lansia.id}
+      nama={lansia.nama_lengkap}
+      prioritas={lansia.prioritas}
+      bolehFoto={lansia.setuju_difoto}
+      today={todayJakarta()}
+      galeri={galeri}
+      actions={{
+        minta: mintaUploadFotoAction,
+        simpan: simpanFotoAction,
+        hapus: hapusFotoAction,
+        utama: fotoUtamaAction,
+      }}
+    >
+      <div className="flex flex-col gap-4 px-4">
+        <ProfileCard lansia={lansia} hero={<HeroFoto />} />
+        <KelengkapanCard lansia={lansia} />
+        <PriorityCard lansia={lansia} />
+        {buildDetailSections(lansia).map((section) => (
+          <DetailSectionCard key={section.id} section={section} />
+        ))}
+        <NoteCard note={lansia.catatan_terbatas} />
+        <GaleriCard />
+        <Link href={`/database/lansia/${lansia.id}/ubah`} className={buttonClasses("secondary", true)}>
+          Perbarui Data
+        </Link>
+        <p className="text-center text-caption text-text-2">Terakhir diperbarui {formatTanggal(lansia.updated_at)}</p>
+      </div>
+    </GaleriProvider>
   );
 }
 

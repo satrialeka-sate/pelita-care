@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GaleriFoto } from "@/lib/data/foto";
@@ -74,6 +74,30 @@ describe("HeroFoto (Revisi 1 §3.2)", () => {
     expect(screen.getByText("Foto 2 Nov 2026")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Buka foto Siti Aminah" }));
     expect(viewer()).toHaveAccessibleName("Foto 1 / 2");
+  });
+
+  it("shows the new main photo after a refresh brings a newer photo", () => {
+    const props = (list: GaleriFoto[], heroUrl: string) => ({
+      lansiaId: LANSIA,
+      nama: "Siti Aminah",
+      prioritas: "P1",
+      bolehFoto: true,
+      today: TODAY,
+      galeri: { fotos: list, heroUrl },
+      actions: { minta: vi.fn(), simpan: vi.fn(), hapus: vi.fn(), utama: vi.fn(async () => null) },
+    });
+    const { rerender } = render(<GaleriProvider {...props([foto(1)], "https://x/hero1")}><HeroFoto /></GaleriProvider>);
+    rerender(<GaleriProvider {...props([foto(2), foto(1)], "https://x/hero2")}><HeroFoto /></GaleriProvider>);
+    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/hero2");
+  });
+
+  it("falls back to the thumbnail, or no image at all, when a URL is missing", () => {
+    setup({ list: [foto(2), { ...foto(1), thumbUrl: null }], heroUrl: null as unknown as string });
+    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/2t");
+    expect(within(card()).getAllByRole("button", { name: /^Buka foto/ })[1].querySelector("img")).not.toHaveAttribute("src");
+    cleanup();
+    setup({ list: [{ ...foto(1), thumbUrl: null }], heroUrl: null as unknown as string });
+    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).not.toHaveAttribute("src");
   });
 
   it("shows big initials and an add button when there is no photo yet", () => {
@@ -165,16 +189,16 @@ describe("adding a photo (Revisi 1 §6.1, §6.2)", () => {
   it("explains a photo that cannot be processed or uploaded", async () => {
     const { user } = setup();
     await user.click(within(card()).getByRole("button", { name: "Tambah" }));
-    await user.upload(screen.getByLabelText("Pilih dari Galeri"), new File(["x"], "rusak.heic"));
+    await user.upload(screen.getByLabelText("Pilih dari Galeri"), new File(["x"], "rusak.heic", { type: "image/heic" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Format foto tidak didukung. Coba foto lain.");
 
     vi.mocked(uploadFoto).mockResolvedValueOnce("Foto gagal diunggah.");
-    await user.upload(screen.getByLabelText("Ambil Foto"), new File(["x"], "foto.jpg"));
+    await user.upload(screen.getByLabelText("Ambil Foto"), new File(["x"], "foto.jpg", { type: "image/jpeg" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Foto gagal diunggah."));
     expect(refresh).not.toHaveBeenCalled();
 
     vi.mocked(uploadFoto).mockRejectedValueOnce(new Error("offline"));
-    await user.upload(screen.getByLabelText("Ambil Foto"), new File(["x"], "foto.jpg"));
+    await user.upload(screen.getByLabelText("Ambil Foto"), new File(["x"], "foto.jpg", { type: "image/jpeg" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Foto gagal diunggah."));
   });
 
@@ -224,6 +248,10 @@ describe("photo viewer (Revisi 1 §6.4)", () => {
     fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 100 }] });
     expect(viewer()).toHaveAccessibleName("Foto 3 / 3");
     expect(next).toBeDisabled();
+    // Swiping past the last photo does nothing.
+    fireEvent.touchStart(stage, { touches: [{ clientX: 300 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 100 }] });
+    expect(viewer()).toHaveAccessibleName("Foto 3 / 3");
     fireEvent.touchStart(stage, { touches: [{ clientX: 100 }] });
     fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 300 }] });
     expect(viewer()).toHaveAccessibleName("Foto 2 / 3");
@@ -276,7 +304,10 @@ describe("photo viewer (Revisi 1 §6.4)", () => {
   });
 
   it("steps back after deleting the last photo, and closes when none is left", async () => {
-    const back = vi.spyOn(history, "back").mockImplementation(() => window.dispatchEvent(new PopStateEvent("popstate")));
+    // Like a browser, Back arrives a moment later.
+    const back = vi
+      .spyOn(history, "back")
+      .mockImplementation(() => void setTimeout(() => window.dispatchEvent(new PopStateEvent("popstate"))));
     const { user } = setup({ list: fotos(2) });
     await open(user, /1 Nov 2026/);
     await user.click(screen.getByRole("button", { name: "Hapus" }));
