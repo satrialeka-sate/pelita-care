@@ -69,7 +69,7 @@ export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[
 export type GaleriFoto = { id: string; thumbUrl: string | null; tanggal: string; kunjunganTanggal: string | null };
 export type Galeri = { fotos: GaleriFoto[]; heroUrl: string | null };
 
-const GALERI_MAX = 9;
+export const GALERI_MAX = 9;
 const GALERI_FAILED = "Foto tidak dapat dimuat.";
 type GaleriRow = {
   id: string;
