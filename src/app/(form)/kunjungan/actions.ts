@@ -24,8 +24,8 @@ export async function simpanLaporanAction(id: string, draft: unknown, kirim: boo
 }
 
 /** One-time signed upload URL for the visit photo. */
-export async function mintaUploadFotoKunjunganAction(id: string, type: string) {
-  return mintaUploadFotoKunjungan(getDb(), String(id), String(type));
+export async function mintaUploadFotoKunjunganAction(id: string) {
+  return mintaUploadFotoKunjungan(getDb(), String(id));
 }
 
 /** Records an uploaded visit photo. */

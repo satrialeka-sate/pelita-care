@@ -9,6 +9,11 @@ import { LansiaForm, type LansiaFormProps } from "./lansia-form";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+// Canvas does not exist in jsdom; foto-olah has its own tests.
+vi.mock("@/lib/foto-olah", () => ({
+  olahFoto: async () => ({ ok: true, foto: { utama: new Blob(["u"]), thumb: new Blob(["t"]) } }),
+}));
+
 const TODAY = "2026-12-02";
 const ID = "b0000000-0000-4000-8000-000000000001";
 
@@ -35,7 +40,7 @@ const FOTO_PATH = `${ID}/c0000000-0000-4000-8000-000000000001.jpg`;
 function setup(props: Partial<LansiaFormProps> = {}) {
   const action = vi.fn<LansiaFormProps["action"]>().mockResolvedValue({ ok: true, id: ID, kode: "PC-RW03-0009" });
   const fotoActions = {
-    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: FOTO_PATH, signedUrl: "https://x/upload" }),
+    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: FOTO_PATH, signedUrl: "https://x/upload", thumbSignedUrl: "https://x/upload-t" }),
     simpan: vi.fn<FotoActions["simpan"]>().mockResolvedValue({ ok: true }),
   };
   render(
@@ -53,7 +58,7 @@ function setup(props: Partial<LansiaFormProps> = {}) {
 }
 
 const jpeg = () => new File([new Uint8Array(2000)], "foto.jpg", { type: "image/jpeg" });
-const pickFoto = () => userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
+const pickFoto = () => userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
 
 describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
   beforeEach(() => {
@@ -70,7 +75,7 @@ describe("LansiaForm photo upload (PRD 5.5 step 8)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
     expect(action).toHaveBeenCalledOnce();
-    expect(fotoActions.minta).toHaveBeenCalledWith(ID, "image/jpeg");
+    expect(fotoActions.minta).toHaveBeenCalledWith(ID);
     expect(put).toHaveBeenCalledWith("https://x/upload", expect.objectContaining({ method: "PUT" }));
     expect(fotoActions.simpan).toHaveBeenCalledWith(ID, FOTO_PATH, TODAY);
     put.mockRestore();

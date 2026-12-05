@@ -8,6 +8,11 @@ import { LaporanForm, type LaporanFormProps } from "./laporan-form";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+// Canvas does not exist in jsdom; foto-olah has its own tests.
+vi.mock("@/lib/foto-olah", () => ({
+  olahFoto: async () => ({ ok: true, foto: { utama: new Blob(["u"]), thumb: new Blob(["t"]) } }),
+}));
+
 const ID = "d0000000-0000-4000-8000-000000000001";
 const PATH = `kunjungan/${ID}/c0000000-0000-4000-8000-000000000001.jpg`;
 
@@ -34,7 +39,7 @@ const laporan = (overrides: Partial<LaporanData> = {}): LaporanData => ({
 function setup(props: Partial<LaporanFormProps> = {}) {
   const action = vi.fn<LaporanFormProps["action"]>().mockResolvedValue({ ok: true, id: ID });
   const fotoActions = {
-    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: PATH, signedUrl: "https://x/up" }),
+    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: PATH, signedUrl: "https://x/up", thumbSignedUrl: "https://x/up-t" }),
     simpan: vi.fn<FotoActions["simpan"]>().mockResolvedValue({ ok: true }),
   };
   render(<LaporanForm laporan={laporan()} action={action} fotoActions={fotoActions} {...props} />);
@@ -135,11 +140,11 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("uploads the chosen photo before sending", async () => {
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     const { action, fotoActions, user } = setup();
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Ditunda" }));
     await user.click(kirim());
     await waitFor(() => expect(action).toHaveBeenCalled());
-    expect(fotoActions.minta).toHaveBeenCalledWith(ID, "image/jpeg");
+    expect(fotoActions.minta).toHaveBeenCalledWith(ID);
     expect(fotoActions.simpan).toHaveBeenCalledWith(ID, PATH, "2026-11-18");
     expect(put).toHaveBeenCalledWith("https://x/up", expect.objectContaining({ method: "PUT" }));
   });
@@ -147,7 +152,7 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("stops when the photo upload fails", async () => {
     const { action, fotoActions, user } = setup();
     fotoActions.minta.mockResolvedValueOnce({ ok: false, error: "Foto hanya boleh diunggah bila lansia setuju difoto" });
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Foto hanya boleh diunggah bila lansia setuju difoto")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
@@ -159,7 +164,7 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("treats a crashing photo action as a failed upload", async () => {
     const { action, fotoActions, user } = setup();
     fotoActions.minta.mockRejectedValueOnce(new Error("offline"));
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Foto gagal diunggah.")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
@@ -168,7 +173,7 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("explains why there is no photo without consent", () => {
     setup({ laporan: laporan({ lansia: { ...laporan().lansia, setuju_difoto: false } }) });
     expect(screen.getByText("Lansia tidak setuju difoto, jadi foto tidak bisa ditambahkan.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/ambil atau unggah foto/i)).toBeDisabled();
+    expect(screen.getByLabelText("Galeri")).toBeDisabled();
   });
 
   it("shows server errors and a connection message", async () => {

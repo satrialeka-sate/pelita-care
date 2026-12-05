@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { olahFoto, type FotoBaru } from "@/lib/foto-olah";
 import { emptyDraft, type LansiaDraft } from "@/lib/lansia-schema";
 import { STEPS, type StepProps } from "./steps";
 
@@ -12,7 +13,7 @@ const RELAWAN = [
 ];
 
 let latest: LansiaDraft;
-let latestFoto: File | null;
+let latestFoto: FotoBaru | null;
 
 /** Renders one step with real state, so typing and tapping update the draft. */
 function Harness({
@@ -27,7 +28,7 @@ function Harness({
   adaFoto?: boolean;
 }) {
   const [draft, setDraft] = useState<LansiaDraft>({ ...emptyDraft(TODAY), ...initial });
-  const [foto, setFoto] = useState<File | null>(null);
+  const [foto, setFoto] = useState<FotoBaru | null>(null);
   useEffect(() => {
     latest = draft;
     latestFoto = foto;
@@ -49,6 +50,14 @@ function Harness({
 }
 
 const jpeg = (size = 2000) => new File([new Uint8Array(size)], "foto.jpg", { type: "image/jpeg" });
+const OLAHAN: FotoBaru = { utama: new Blob(["u"], { type: "image/jpeg" }), thumb: new Blob(["t"], { type: "image/jpeg" }) };
+
+// Canvas does not exist in jsdom; foto-olah has its own tests.
+vi.mock("@/lib/foto-olah", () => ({
+  olahFoto: vi.fn(async (file: File) =>
+    file.size > 20 * 1024 * 1024 ? { ok: false, error: "Ukuran foto maksimal 20 MB" } : { ok: true, foto: OLAHAN },
+  ),
+}));
 
 describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
   beforeEach(() => {
@@ -59,52 +68,65 @@ describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
     render(<Harness step={8} />);
     const card = screen.getByRole("group", { name: "Foto Terakhir" });
     expect(card).toHaveTextContent("Opsional · foto bukan syarat menerima bantuan");
-    expect(within(card).getByLabelText(/Ambil atau unggah foto/)).toBeDisabled();
+    expect(within(card).getByLabelText("Ambil Foto")).toBeDisabled();
+    expect(within(card).getByLabelText("Galeri")).toBeDisabled();
     expect(card).toHaveTextContent("Centang “Setuju difoto” untuk menambahkan foto.");
   });
 
-  it("picks a photo, previews it and dates it today", async () => {
+  // Revisi 1 §6.2: the camera button opens the camera, the gallery button the gallery.
+  it("offers the camera and the gallery", () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    const input = screen.getByLabelText(/Ambil atau unggah foto/);
-    expect(input).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
-    await userEvent.upload(input, jpeg());
-    expect(latestFoto?.name).toBe("foto.jpg");
+    const kamera = screen.getByLabelText("Ambil Foto");
+    expect(kamera).toHaveAttribute("accept", "image/*");
+    expect(kamera).toHaveAttribute("capture", "environment");
+    const galeri = screen.getByLabelText("Galeri");
+    expect(galeri).toHaveAttribute("accept", "image/*");
+    expect(galeri).not.toHaveAttribute("capture");
+  });
+
+  it.each(["Ambil Foto", "Galeri"])("processes a photo from %s, previews the thumbnail and dates it today", async (label) => {
+    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
+    const file = jpeg();
+    await userEvent.upload(screen.getByLabelText(label), file);
+    expect(olahFoto).toHaveBeenCalledWith(file);
+    expect(latestFoto).toBe(OLAHAN);
     expect(latest.tanggal_foto).toBe(TODAY);
-    expect(screen.getByRole("img", { name: "Pratinjau foto" })).toHaveAttribute("src", "blob:preview");
+    expect(URL.createObjectURL).toHaveBeenCalledWith(OLAHAN.thumb);
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toHaveAttribute("src", "blob:preview");
     expect(screen.getByLabelText("Tanggal Foto")).toHaveValue(TODAY);
   });
 
   it("keeps a date already set when picking a photo", async () => {
     render(<Harness step={8} initial={{ setuju_difoto: true, tanggal_foto: "2026-11-30" }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
     expect(latest.tanggal_foto).toBe("2026-11-30");
   });
 
   it("ignores a closed file picker (no file)", () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    fireEvent.change(screen.getByLabelText(/Ambil atau unggah foto/), { target: { files: [] } });
+    fireEvent.change(screen.getByLabelText("Galeri"), { target: { files: [] } });
     expect(latestFoto).toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("removes the chosen photo", async () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
-    await userEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
+    await userEvent.click(await screen.findByRole("button", { name: "Hapus foto" }));
     expect(latestFoto).toBeNull();
     expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
   });
 
-  it("refuses a file that is too big, with a message", async () => {
+  it("refuses a photo that cannot be processed, with a message", async () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg(5 * 1024 * 1024 + 1));
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg(20 * 1024 * 1024 + 1));
     expect(latestFoto).toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent("Ukuran foto maksimal 5 MB");
+    expect(screen.getByRole("alert")).toHaveTextContent("Ukuran foto maksimal 20 MB");
   });
 
   it("drops the chosen photo when consent is withdrawn", async () => {
     render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
     await userEvent.click(screen.getByRole("checkbox", { name: "Setuju difoto" }));
     expect(latestFoto).toBeNull();
     expect(latest.setuju_difoto).toBe(false);

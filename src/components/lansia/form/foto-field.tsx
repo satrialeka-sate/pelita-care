@@ -1,12 +1,12 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { Camera } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Camera, Images } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkFoto, FOTO_ACCEPT } from "@/lib/foto-rules";
+import { olahFoto, type FotoBaru } from "@/lib/foto-olah";
 import { FormCard } from "./form-card";
 
 type FotoFieldProps = {
-  file: File | null;
-  onChange: (file: File | null) => void;
+  file: FotoBaru | null;
+  onChange: (file: FotoBaru | null) => void;
   /** PRD 8.10: no consent to be photographed -> no photo. */
   disabled: boolean;
   /** A photo is already stored (edit form). */
@@ -22,12 +22,12 @@ type FotoFieldProps = {
   children?: ReactNode;
 };
 
-/** Object URL for a local preview, released when the file changes. */
-function usePreview(file: File | null) {
+/** Object URL for a local preview of the thumbnail, released when it changes. */
+function usePreview(file: FotoBaru | null) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
+    const objectUrl = URL.createObjectURL(file.thumb);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL only exists in the browser
     setUrl(objectUrl);
     return () => {
@@ -51,17 +51,38 @@ export function FotoField({
   disabledNote = "Centang “Setuju difoto” untuk menambahkan foto.",
   children,
 }: FotoFieldProps) {
-  const inputId = useId();
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const preview = usePreview(file);
   const message = invalid ?? error;
 
-  const pick = (picked: File | undefined) => {
+  // Revisi 1 §6.2: resized and stripped of EXIF as soon as it is picked.
+  const pick = async (picked: File | undefined) => {
     if (!picked) return;
-    const problem = checkFoto(picked);
-    setInvalid(problem);
-    if (!problem) onChange(picked);
+    setBusy(true);
+    const result = await olahFoto(picked);
+    setBusy(false);
+    setInvalid(result.ok ? null : result.error);
+    if (result.ok) onChange(result.foto);
   };
+
+  const source = (label: string, icon: ReactNode, capture?: "environment") => (
+    <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-primary px-3 text-body-l text-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+      {icon}
+      {label}
+      <input
+        type="file"
+        accept="image/*"
+        capture={capture}
+        disabled={disabled || busy}
+        className="sr-only"
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
 
   return (
     <FormCard icon={Camera} title={title} subtitle={subtitle}>
@@ -76,32 +97,22 @@ export function FotoField({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt="Pratinjau foto" className="size-24 rounded-xl object-cover" />
           <div className="flex min-w-0 flex-col gap-2">
-            <p className="truncate text-body-s text-text">{file.name}</p>
+            <p className="text-body-s text-text">Foto siap disimpan</p>
             <Button variant="ghost" className="min-h-12 justify-start px-0" onClick={() => onChange(null)}>
               Hapus foto
             </Button>
           </div>
         </div>
       ) : (
-        <label
-          htmlFor={inputId}
-          className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary px-4 text-center has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
-        >
-          <Camera aria-hidden className="size-7 text-primary" />
-          <span className="text-body-l text-primary">Ambil atau unggah foto</span>
-          <span className="text-caption text-text-2">JPG, PNG, atau WebP, maks. 5 MB</span>
-          <input
-            id={inputId}
-            type="file"
-            accept={FOTO_ACCEPT}
-            disabled={disabled}
-            className="sr-only"
-            onChange={(e) => {
-              pick(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-primary p-4">
+          <p className="text-center text-caption text-text-2" aria-live="polite">
+            {busy ? "Mengolah foto…" : "Foto dikecilkan otomatis sebelum diunggah"}
+          </p>
+          <div className="flex gap-3">
+            {source("Ambil Foto", <Camera aria-hidden className="size-5" />, "environment")}
+            {source("Galeri", <Images aria-hidden className="size-5" />)}
+          </div>
+        </div>
       )}
 
       {message && (

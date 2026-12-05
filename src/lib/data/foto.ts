@@ -1,6 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { checkFoto, fotoExt } from "@/lib/foto-rules";
 import { tanggalFotoSchema } from "@/lib/lansia-schema";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
@@ -49,38 +48,49 @@ async function photoState(db: Db, id: string) {
   return data;
 }
 
-/**
- * A one-time signed upload URL for a new photo. The server picks the path
- * (<lansia-id>/<random uuid>.<ext>), so a client can neither choose nor
- * overwrite a file. PRD 8.10: only with consent to be photographed.
- */
-export async function mintaUploadFoto(
-  db: Db,
-  id: string,
-  type: string,
-): Promise<{ ok: true; path: string; signedUrl: string } | Refusal> {
-  if (!isUuid(id)) return NOT_FOUND;
-  const ext = fotoExt(type);
-  if (!ext) return { ok: false, error: checkFoto({ type, size: 1 }) as string };
+export type UploadTarget = { ok: true; path: string; signedUrl: string; thumbSignedUrl: string };
 
+/**
+ * One-time signed upload URLs for a new photo, <folder>/<uuid>.jpg, and its
+ * thumbnail <uuid>_t.jpg (Revisi 1 §6.2: the browser always sends JPEG).
+ * The server picks the name, so a client can neither choose nor overwrite a file.
+ */
+export async function mintaUploadUrl(db: Db, folder: string): Promise<UploadTarget> {
+  const path = `${folder}/${randomUUID()}.jpg`;
+  const bucket = db.storage.from(FOTO_BUCKET);
+  const urls: string[] = [];
+  for (const target of [path, thumbOf(path)]) {
+    const { data, error } = await bucket.createSignedUploadUrl(target);
+    if (error || !data) throw new DataError(UPLOAD_FAILED);
+    urls.push(data.signedUrl);
+  }
+  return { ok: true, path, signedUrl: urls[0], thumbSignedUrl: urls[1] };
+}
+
+/** The thumbnail beside a photo issued by mintaUploadUrl. */
+export const thumbOf = (path: string) => path.replace(/\.jpg$/, "_t.jpg");
+
+export const UUID_PART =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/** Both files of an issued photo were uploaded to <folder>. */
+export async function sudahDiunggah(db: Db, folder: string, name: string): Promise<boolean> {
+  const listed = await db.storage.from(FOTO_BUCKET).list(folder, { search: name });
+  const names = new Set(listed.data?.map((f) => f.name));
+  return !listed.error && names.has(`${name}.jpg`) && names.has(`${name}_t.jpg`);
+}
+
+/** A new photo for the lansia's gallery; PRD 8.10: only with consent. */
+export async function mintaUploadFoto(db: Db, id: string): Promise<UploadTarget | Refusal> {
+  if (!isUuid(id)) return NOT_FOUND;
   const state = await photoState(db, id);
   if (!state) return NOT_FOUND;
   if (!state.setuju_difoto) return NO_CONSENT;
-
-  const path = `${id}/${randomUUID()}.${ext}`;
-  const { data, error } = await db.storage
-    .from(FOTO_BUCKET)
-    .createSignedUploadUrl(path);
-  if (error || !data) throw new DataError(UPLOAD_FAILED);
-  return { ok: true, path, signedUrl: data.signedUrl };
+  return mintaUploadUrl(db, id);
 }
 
-const UUID_PART =
-  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-/** Only a path mintaUploadFoto could have issued: <uuid>/<uuid>.<ext>. */
-const ISSUED_PATH = new RegExp(
-  `^(${UUID_PART})/(${UUID_PART}\\.(?:jpg|png|webp))$`,
-);
+/** Only a path mintaUploadFoto could have issued: <uuid>/<uuid>.jpg. */
+const ISSUED_PATH = new RegExp(`^(${UUID_PART})/(${UUID_PART})\\.jpg$`);
 
 /** Files of a gallery row, as returned by tambah/hapus_foto_lansia. */
 export type FotoFiles = { path: string; thumb_path: string | null };
@@ -149,7 +159,7 @@ export async function simpanFoto(
   if (!isUuid(id)) return NOT_FOUND;
   const match = ISSUED_PATH.exec(path);
   if (match?.[1] !== id) return { ok: false, error: "Foto tidak valid." };
-  const fileName = match[2];
+  const name = match[2];
   const date = tanggalFotoSchema(today).safeParse(tanggal);
   if (!date.success) return { ok: false, error: date.error.issues[0].message };
 
@@ -157,16 +167,13 @@ export async function simpanFoto(
   if (!state) return NOT_FOUND;
   if (!state.setuju_difoto) return NO_CONSENT;
 
-  const listed = await db.storage
-    .from(FOTO_BUCKET)
-    .list(id, { search: fileName });
-  if (listed.error || !listed.data?.some((f) => f.name === fileName))
+  if (!(await sudahDiunggah(db, id, name)))
     return { ok: false, error: UPLOAD_FAILED };
 
   await tambahFoto(db, {
     lansiaId: id,
     path,
-    thumbPath: null,
+    thumbPath: thumbOf(path),
     tanggal: date.data,
     kunjunganId: null,
   });

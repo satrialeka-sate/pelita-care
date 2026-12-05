@@ -9,6 +9,7 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import type { RelawanOption } from "@/lib/data/relawan";
 import type { SimpanResult } from "@/lib/data/simpan-lansia";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/form-storage";
+import type { FotoBaru } from "@/lib/foto-olah";
 import { uploadFoto, type FotoActions } from "@/lib/foto-upload";
 import { kelengkapanDraft, type IsianKurang } from "@/lib/kelengkapan";
 import { firstErrors, lansiaSchema, STEP_COUNT, stepOfField, stepSchema, type LansiaDraft } from "@/lib/lansia-schema";
@@ -66,7 +67,7 @@ export function LansiaForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [focus, setFocus] = useState<FocusTarget>(null);
-  const [foto, setFoto] = useState<File | null>(null);
+  const [foto, setFoto] = useState<FotoBaru | null>(null);
   // After the data is saved but the photo is not, retry as an update of that row.
   const [savedId, setSavedId] = useState(id);
   // Revisi 1 §5.4: confirmation before saving incomplete data; the consent
@@ -123,7 +124,7 @@ export function LansiaForm({
     setFocus("error");
   };
 
-  const upload = async (lansiaId: string, file: File) => {
+  const upload = async (lansiaId: string, file: FotoBaru) => {
     try {
       return await uploadFoto(fotoActions, lansiaId, file, draft.tanggal_foto);
     } catch {
