@@ -2,7 +2,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cekKelengkapan, ISIAN_LENGKAP, type KelengkapanData } from "./kelengkapan";
+import { cekKelengkapan, ISIAN_LENGKAP, kelengkapanDraft, type KelengkapanData } from "./kelengkapan";
+import { emptyDraft } from "./lansia-schema";
 
 const lengkap: KelengkapanData = {
   jenis_kelamin: "P",
@@ -84,5 +85,21 @@ describe("parity with v_lansia.data_lengkap", () => {
   it("requires emergency contact 1 on both sides", () => {
     expect(expression).toMatch(/kontak_darurat k where k\.lansia_id = l\.id and k\.urutan = 1/);
     expect(ISIAN_LENGKAP.some((i) => i.key === "ada_kontak_1")).toBe(true);
+  });
+});
+
+describe("kelengkapanDraft (form, before saving)", () => {
+  const draft = { ...emptyDraft("2026-12-02"), nama_lengkap: "Mbah Darmi", rt: "04" };
+
+  it("reads the draft: blank strings and a blank contact 1 are empty", () => {
+    const { kurang } = kelengkapanDraft(draft);
+    expect(kurang.map((k) => k.label)).not.toContain("RT");
+    expect(kurang.map((k) => k.label)).toContain("Kontak darurat 1");
+    expect(kurang).toHaveLength(8);
+  });
+
+  it("counts contact 1 once anything is typed in it", () => {
+    const k1 = { nama: "Rina", hubungan: "", no_hp: "", terverifikasi: false };
+    expect(kelengkapanDraft({ ...draft, kontak_1: k1 }).kurang.map((k) => k.label)).not.toContain("Kontak darurat 1");
   });
 });

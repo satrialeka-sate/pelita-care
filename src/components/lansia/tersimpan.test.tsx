@@ -10,6 +10,7 @@ const siti: LansiaRingkas = {
   rt: "05",
   rw: "03",
   prioritas: "P1",
+  kurang: [],
 };
 
 describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
@@ -58,5 +59,34 @@ describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
     );
     expect(screen.getByRole("link", { name: "Lihat Profil Lansia" })).toHaveAttribute("href", `/database/lansia/${ID}`);
     expect(screen.getByRole("link", { name: "Kembali ke Daftar" })).toHaveAttribute("href", "/database/lansia");
+  });
+});
+
+// Revisi 1 §5.5
+describe("DataTersimpan for incomplete data", () => {
+  const belum: LansiaRingkas = {
+    ...siti,
+    kurang: [
+      { label: "Alamat lengkap", langkah: 2 },
+      { label: "Tingkat kondisi", langkah: 4 },
+    ],
+  };
+
+  it("says the data is saved but not complete and lists what is missing", () => {
+    render(<DataTersimpan lansia={belum} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Data tersimpan, belum lengkap" })).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Isian yang masih kosong" });
+    expect(list).toHaveTextContent("Alamat lengkap");
+    expect(list).toHaveTextContent("Tingkat kondisi");
+  });
+
+  it("offers Lengkapi Sekarang (first missing step) and Nanti Saja", () => {
+    render(<DataTersimpan lansia={belum} />);
+    expect(screen.getByRole("link", { name: "Lengkapi Sekarang" })).toHaveAttribute(
+      "href",
+      `/database/lansia/${ID}/ubah?langkah=2`,
+    );
+    expect(screen.getByRole("link", { name: "Nanti Saja" })).toHaveAttribute("href", `/database/lansia/${ID}`);
+    expect(screen.queryByRole("link", { name: "Kembali ke Daftar" })).not.toBeInTheDocument();
   });
 });

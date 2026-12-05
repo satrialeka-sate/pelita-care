@@ -53,8 +53,8 @@ function Identitas(props: StepProps) {
   return (
     <>
       <FormCard>
-        <DateInput label="Tanggal Pendataan *" max={props.today} {...bind(props, "tanggal_pendataan")} />
-        <ChipGroup label="Status *" options={O.STATUS_LANSIA} {...choice(props, "status")} />
+        <DateInput label="Tanggal Pendataan" max={props.today} {...bind(props, "tanggal_pendataan")} />
+        <ChipGroup label="Status" options={O.STATUS_LANSIA} {...choice(props, "status")} />
       </FormCard>
       <FormCard>
         <TextInput label="Nama Lengkap *" autoComplete="off" maxLength={100} {...bind(props, "nama_lengkap")} />
@@ -67,10 +67,10 @@ function Identitas(props: StepProps) {
           help="16 digit, disimpan tersamar."
           {...bind(props, "nik")}
         />
-        <ChipGroup label="Jenis Kelamin *" options={O.JENIS_KELAMIN} {...choice(props, "jenis_kelamin")} />
+        <ChipGroup label="Jenis Kelamin" options={O.JENIS_KELAMIN} {...choice(props, "jenis_kelamin")} />
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-2 gap-3">
-            <DateInput label="Tanggal Lahir *" max={props.today} {...bind(props, "tanggal_lahir")} />
+            <DateInput label="Tanggal Lahir" max={props.today} {...bind(props, "tanggal_lahir")} />
             <ReadonlyInput label="Usia" value={usia === null ? "" : `${usia} tahun`} />
           </div>
           <p className="text-body-s text-muted">Usia terisi otomatis.</p>
@@ -86,9 +86,9 @@ function Alamat(props: StepProps) {
   return (
     <>
       <FormCard>
-        <TextareaInput label="Alamat Lengkap *" maxLength={300} {...bind(props, "alamat")} />
+        <TextareaInput label="Alamat Lengkap" maxLength={300} {...bind(props, "alamat")} />
         <div className="grid grid-cols-2 gap-3">
-          <SelectInput label="RT *" options={O.RT} placeholder={PICK} {...bind(props, "rt")} />
+          <SelectInput label="RT" options={O.RT} placeholder={PICK} {...bind(props, "rt")} />
           <ReadonlyInput label="RW" value="03" />
         </div>
         <TextInput
@@ -100,7 +100,7 @@ function Alamat(props: StepProps) {
       </FormCard>
       <FormCard>
         <OptionGroup
-          label="Status Tinggal *"
+          label="Status Tinggal"
           name="status_tinggal"
           options={O.STATUS_TINGGAL}
           {...choice(props, "status_tinggal")}
@@ -203,7 +203,7 @@ function Kesehatan(props: StepProps) {
       </FormCard>
       <FormCard>
         <OptionGroup
-          label="Tingkat Kondisi (skrining) *"
+          label="Tingkat Kondisi (skrining)"
           name="tingkat_kondisi"
           options={O.TINGKAT_KONDISI}
           {...choice(props, "tingkat_kondisi")}
@@ -355,12 +355,12 @@ function Prioritas(props: StepProps) {
       </section>
       <FormCard>
         <OptionGroup
-          label="Prioritas Pelayanan *"
+          label="Prioritas Pelayanan"
           name="prioritas"
           options={PRIORITAS_OPTIONS}
           {...choice(props, "prioritas")}
         />
-        <TextareaInput label="Alasan Prioritas *" maxLength={500} {...bind(props, "alasan_prioritas")} />
+        <TextareaInput label="Alasan Prioritas" maxLength={500} {...bind(props, "alasan_prioritas")} />
       </FormCard>
       <FormCard>
         <DateInput label="Tanggal Kunjungan Terakhir" max={props.today} {...bind(props, "tanggal_kunjungan_terakhir")} />

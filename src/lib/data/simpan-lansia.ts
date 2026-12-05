@@ -27,7 +27,11 @@ export async function simpanLansia(
   if (!parsed.success) return { ok: false, errors: firstErrors(parsed.error) };
 
   const { kontak_1, kontak_2, ...profil } = parsed.data;
-  const kontak = [{ urutan: 1, ...kontak_1 }, ...(kontak_2 ? [{ urutan: 2, ...kontak_2 }] : [])];
+  // Both contacts are optional (Revisi 1 §5.1 no. 3); empty ones are not sent.
+  const kontak = [
+    ...(kontak_1 ? [{ urutan: 1, ...kontak_1 }] : []),
+    ...(kontak_2 ? [{ urutan: 2, ...kontak_2 }] : []),
+  ];
 
   const { data, error } = await db
     .rpc("simpan_lansia", {

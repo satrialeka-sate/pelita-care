@@ -76,8 +76,8 @@ describe("FormCard", () => {
 describe("ChipGroup (single choice)", () => {
   it("marks the chosen chip and reports a new choice", async () => {
     const onChange = vi.fn();
-    render(<ChipGroup label="Status *" options={OPTIONS} value="a" onChange={onChange} />);
-    expect(screen.getByRole("group", { name: "Status *" })).toBeInTheDocument();
+    render(<ChipGroup label="Status" options={OPTIONS} value="a" onChange={onChange} />);
+    expect(screen.getByRole("group", { name: "Status" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Satu" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Dua" }));
     expect(onChange).toHaveBeenCalledWith("b");

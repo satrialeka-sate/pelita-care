@@ -36,13 +36,13 @@ async function fillRequiredSteps(page: Page) {
   await page.getByLabel("Nama Lengkap *").fill(NAMA);
   await page.getByLabel("Nama Panggilan").fill("Mbah Uji");
   await page.getByRole("button", { name: "Perempuan" }).click();
-  await page.getByLabel("Tanggal Lahir *").fill("1948-03-14");
+  await page.getByLabel("Tanggal Lahir").fill("1948-03-14");
   await expect(page.getByLabel("Usia")).toHaveValue(/^\d+ tahun$/);
   await lanjut(page);
 
   await stepTitle(page, "Alamat & Tempat Tinggal");
-  await page.getByLabel("Alamat Lengkap *").fill("Jl. Uji Coba No. 1");
-  await page.getByLabel("RT *").selectOption("05");
+  await page.getByLabel("Alamat Lengkap").fill("Jl. Uji Coba No. 1");
+  await page.getByLabel("RT", { exact: true }).selectOption("05");
   await page.getByRole("radio", { name: /Tinggal sendiri/ }).check();
   await lanjut(page);
 
@@ -68,7 +68,7 @@ async function fillRequiredSteps(page: Page) {
   await stepTitle(page, "Prioritas & Pendampingan");
   // PRD 8.5: the suggestion (condition severe -> P1) is preselected.
   await expect(page.getByRole("radio", { name: /P1 · Sangat Tinggi/ })).toBeChecked();
-  await page.getByLabel("Alasan Prioritas *").fill("Kondisi berat dan tinggal sendiri");
+  await page.getByLabel("Alasan Prioritas").fill("Kondisi berat dan tinggal sendiri");
   await lanjut(page);
 
   await stepTitle(page, "Foto & Persetujuan");
@@ -102,6 +102,39 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await page.getByLabel("Nama Lengkap *").fill("E2E Draf");
     await page.reload();
     await expect(page.getByLabel("Nama Lengkap *")).toHaveValue("E2E Draf");
+  });
+
+  // Revisi 1 §5.4-5.5: only the name is needed; the rest can follow later.
+  test("saves with only a name, then completes the data later", async ({ page }) => {
+    await page.goto("/database/lansia/baru");
+    await page.getByLabel("Nama Lengkap *").fill(NAMA);
+    await page.getByRole("button", { name: "Simpan Sekarang" }).click();
+
+    const sheet = page.getByRole("dialog", { name: "Data belum lengkap" });
+    await expect(sheet).toContainText("Masih ada 9 isian kosong.");
+    await sheet.getByRole("button", { name: "Simpan", exact: true }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Data tersimpan, belum lengkap" })).toBeVisible();
+    await page.getByRole("link", { name: "Nanti Saja" }).click();
+    await expect(page.getByRole("region", { name: "Data belum lengkap · 9 isian kosong" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Persetujuan didata belum dicatat" })).toBeVisible();
+
+    await page.goto("/database/lansia?lengkap=belum");
+    const card = page.getByRole("link", { name: new RegExp(NAMA) });
+    await expect(card).toContainText("Belum lengkap");
+    await expect(card).toContainText("Belum dinilai");
+    await expect(card).toContainText("RT –");
+
+    await card.click();
+    await page.getByRole("link", { name: "Lengkapi Data" }).click();
+    await expect(page).toHaveURL(/\/ubah\?langkah=1$/);
+    await fillRequiredSteps(page);
+    await page.getByRole("checkbox", { name: "Setuju didata oleh Pelita Care" }).check();
+    await page.getByRole("button", { name: "Simpan Data" }).click();
+
+    await openProfile(page);
+    await expect(page.getByRole("region", { name: /Data belum lengkap|Persetujuan didata/ })).toHaveCount(0);
+    await deleteE2eRows();
   });
 
   test("adds a lansia in 8 steps; it gets a kode and shows up in the list", async ({ page }) => {
