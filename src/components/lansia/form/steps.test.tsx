@@ -181,6 +181,13 @@ describe("step 8 · no photo block any more (Revisi 1 §6.5)", () => {
     expect(screen.queryByLabelText("Galeri")).not.toBeInTheDocument();
     expect(screen.queryByText("Foto Terakhir")).not.toBeInTheDocument();
   });
+
+  it("withdrawing consent here also drops a chosen photo", async () => {
+    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Setuju difoto" }));
+    expect(latest.setuju_difoto).toBe(false);
+    expect(latestFoto).toBeNull();
+  });
 });
 
 describe("STEPS", () => {

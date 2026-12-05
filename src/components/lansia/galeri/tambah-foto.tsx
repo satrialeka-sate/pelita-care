@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Camera, Images } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDialog } from "@/components/ui/use-dialog";
 import { formatTanggal } from "@/lib/format";
-import { olahFoto } from "@/lib/foto-olah";
 import { uploadFoto } from "@/lib/foto-upload";
+import { FotoSumber, useOlahFoto } from "../foto-sumber";
 import { GALERI_MAX, useGaleri } from "./galeri-context";
 
 const UPLOAD_FAILED = "Foto gagal diunggah.";
@@ -78,26 +78,16 @@ function PeringatanPenuh({
 
 function PilihSumber({ onDone, onBatal }: { onDone: () => void; onBatal: () => void }) {
   const { lansiaId, today, actions } = useGaleri();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    const result = await olahFoto(file);
-    let problem = result.ok ? null : result.error;
-    if (result.ok) {
-      try {
-        problem = await uploadFoto(actions, lansiaId, result.foto, today);
-      } catch {
-        problem = UPLOAD_FAILED;
-      }
+  const { busy, error, pick } = useOlahFoto(async (foto) => {
+    let problem: string | null;
+    try {
+      problem = await uploadFoto(actions, lansiaId, foto, today);
+    } catch {
+      problem = UPLOAD_FAILED;
     }
-    setBusy(false);
-    if (problem) setError(problem);
-    else onDone();
-  };
+    if (!problem) onDone();
+    return problem;
+  });
 
   return (
     <Sheet label="Tambah foto" onBatal={onBatal}>
@@ -106,8 +96,8 @@ function PilihSumber({ onDone, onBatal }: { onDone: () => void; onBatal: () => v
         {busy ? "Mengunggah foto…" : "Foto dikecilkan otomatis sebelum diunggah"}
       </p>
       <div className="flex flex-col gap-3">
-        <Sumber label="Ambil Foto" icon={<Camera aria-hidden className="size-5" />} capture busy={busy} onPick={pick} />
-        <Sumber label="Pilih dari Galeri" icon={<Images aria-hidden className="size-5" />} busy={busy} onPick={pick} />
+        <FotoSumber label="Ambil Foto" icon={<Camera aria-hidden className="size-5" />} capture disabled={busy} onPick={pick} />
+        <FotoSumber label="Pilih dari Galeri" icon={<Images aria-hidden className="size-5" />} disabled={busy} onPick={pick} />
       </div>
       {error && (
         <p role="alert" className="text-body-s text-danger">
@@ -118,39 +108,5 @@ function PilihSumber({ onDone, onBatal }: { onDone: () => void; onBatal: () => v
         Batal
       </Button>
     </Sheet>
-  );
-}
-
-type SumberProps = {
-  label: string;
-  icon: ReactNode;
-  capture?: boolean;
-  busy: boolean;
-  onPick: (file: File | undefined) => void;
-};
-
-/** A file input styled as a button; the label opens the camera or the gallery. */
-function Sumber({ label, icon, capture, busy, onPick }: SumberProps) {
-  const id = useId();
-  return (
-    <label
-      htmlFor={id}
-      className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-primary px-3 text-body-l text-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
-    >
-      {icon}
-      {label}
-      <input
-        id={id}
-        type="file"
-        accept="image/*"
-        capture={capture ? "environment" : undefined}
-        disabled={busy}
-        className="sr-only"
-        onChange={(e) => {
-          onPick(e.target.files?.[0]);
-          e.target.value = "";
-        }}
-      />
-    </label>
   );
 }

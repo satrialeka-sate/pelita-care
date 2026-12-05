@@ -118,7 +118,7 @@ describe("LansiaForm photo upload (Revisi 1 §6.5: step 1, uploaded after saving
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
     // Shown next to the photo, on step 1.
     expect(await screen.findByRole("alert")).toHaveTextContent(FOTO_GAGAL);
-    expect(screen.getByLabelText("Galeri")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ganti")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
 
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
@@ -357,6 +357,7 @@ describe("Simpan Sekarang", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
     await pickFoto();
     await userEvent.click(simpanSekarang());
+    await userEvent.click(within(sheet()).getByRole("button", { name: "Simpan" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/database/lansia/${ID}/tersimpan`));
     expect(fotoActions.simpan).toHaveBeenCalledWith(ID, FOTO_PATH, TODAY);
     put.mockRestore();
