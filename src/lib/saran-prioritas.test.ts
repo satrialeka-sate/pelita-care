@@ -18,6 +18,11 @@ const saran = (overrides: Partial<SaranInput>) => saranPrioritas({ ...base, ...o
 
 // PRD 8.5: a suggestion only; the first matching rule wins.
 describe("saranPrioritas", () => {
+  // Revisi 1 §5.1 no. 6: no suggestion until the screening level is filled in.
+  it("suggests nothing while the screening level is empty", () => {
+    expect(saran({ tingkat_kondisi: "", status_tinggal: "sendiri", mobilitas: "terbaring" })).toBeNull();
+  });
+
   describe("P1", () => {
     it("severe condition", () => {
       expect(saran({ tingkat_kondisi: "berat" })).toEqual({
