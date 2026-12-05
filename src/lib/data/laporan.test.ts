@@ -35,7 +35,7 @@ const row = {
   kebutuhan_baru: [],
   rekomendasi_prioritas: null,
   catatan_laporan: null,
-  foto_path: PATH,
+  foto_lansia: [{ path: PATH }],
   lansia: { id: LANSIA, nama_lengkap: "Siti Aminah", prioritas: "P1", setuju_difoto: true },
   relawan_1: { nama: "Endah" },
   relawan_2: null,
@@ -57,11 +57,11 @@ describe("getLaporan (PRD 6.4)", () => {
       relawan: ["Endah"],
       lansia: { nama_lengkap: "Siti Aminah", setuju_difoto: true },
     });
-    expect(laporan).not.toHaveProperty("foto_path");
+    expect(laporan).not.toHaveProperty("foto_lansia");
   });
 
   it("lists both volunteers", async () => {
-    const { db } = fakeSupabase({ data: { ...row, relawan_2: { nama: "Rilki" }, foto_path: null } });
+    const { db } = fakeSupabase({ data: { ...row, relawan_2: { nama: "Rilki" }, foto_lansia: [] } });
     await expect(getLaporan(db, ID)).resolves.toMatchObject({ relawan: ["Endah", "Rilki"], foto_url: null });
   });
 
@@ -170,7 +170,7 @@ function withStorage(results: QueryResult[], storage: Storage = {}) {
 }
 
 const state = (overrides: object = {}) => ({
-  data: { foto_path: null, status: "terjadwal", lansia: { setuju_difoto: true }, ...overrides },
+  data: { status: "terjadwal", tanggal: TODAY, lansia_id: LANSIA, lansia: { setuju_difoto: true }, ...overrides },
 });
 
 describe("mintaUploadFotoKunjungan (server picks the path, consent required)", () => {
@@ -216,17 +216,21 @@ describe("mintaUploadFotoKunjungan (server picks the path, consent required)", (
 });
 
 describe("simpanFotoKunjungan [OWASP A01:2021]", () => {
-  it("records an issued path that exists and removes the previous photo", async () => {
-    const { db, bucket, callsOf } = withStorage([state({ foto_path: `kunjungan/${ID}/lama.jpg` }), {}]);
+  it("adds an issued, uploaded path to the gallery and removes the report's previous photo", async () => {
+    const lama = `kunjungan/${ID}/lama.jpg`;
+    const { db, bucket, queries, callsOf } = withStorage([state(), { data: [{ path: lama, thumb_path: null }] }]);
     await expect(simpanFotoKunjungan(db, ID, PATH)).resolves.toEqual({ ok: true });
+    expect(callsOf(0, "select")).toEqual([["status, tanggal, lansia_id, lansia:lansia_id(setuju_difoto)"]]);
     expect(bucket.list).toHaveBeenCalledWith(`kunjungan/${ID}`, { search: FILE });
-    expect(callsOf(1, "update")).toEqual([[{ foto_path: PATH }]]);
-    expect(callsOf(1, "eq")).toEqual([["id", ID]]);
-    expect(bucket.remove).toHaveBeenCalledWith([`kunjungan/${ID}/lama.jpg`]);
+    expect(queries[1].table).toBe("rpc:tambah_foto_lansia");
+    expect(callsOf(1, "args")).toEqual([
+      [{ p_lansia_id: LANSIA, p_path: PATH, p_thumb_path: null, p_tanggal: TODAY, p_kunjungan_id: ID }],
+    ]);
+    expect(bucket.remove).toHaveBeenCalledWith([lama]);
   });
 
   it("keeps the file when the same path is recorded again", async () => {
-    const { db, bucket } = withStorage([state({ foto_path: PATH }), {}]);
+    const { db, bucket } = withStorage([state(), { data: [{ path: PATH, thumb_path: null }] }]);
     await simpanFotoKunjungan(db, ID, PATH);
     expect(bucket.remove).not.toHaveBeenCalled();
   });
