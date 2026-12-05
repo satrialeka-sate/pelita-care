@@ -59,6 +59,12 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     expect(screen.getByRole("button", { name: /Tetap P1/ })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("shows 'Belum dinilai' and a grey avatar for a lansia without priority", () => {
+    setup({ laporan: laporan({ lansia: { ...laporan().lansia, prioritas: null } }) });
+    expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
+    expect(screen.getByText("SA").className).toContain("bg-input");
+  });
+
   it("asks for the condition only when the lansia was met", async () => {
     const { user } = setup();
     expect(screen.queryByRole("radiogroup", { name: /kondisi/i })).not.toBeInTheDocument();

@@ -91,7 +91,8 @@ describe("JadwalCard", () => {
     expect(screen.queryByRole("link", { name: "Lihat Laporan" })).not.toBeInTheDocument();
   });
 
-  it("hides Telepon without a contact and the landmark when empty", () => {
+  // Revisi 1 §5.6: Telepon stays in place but is disabled without a contact.
+  it("disables Telepon without a contact and hides the landmark when empty", () => {
     render(
       <JadwalCard
         item={item({ relawan: ["Endah"], lansia: { ...item().lansia, telepon: null, patokan_rumah: null } })}
@@ -99,8 +100,15 @@ describe("JadwalCard", () => {
       />,
     );
     expect(screen.queryByRole("link", { name: "Telepon" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Telepon" })).toBeDisabled();
     expect(screen.getByText("RT 05")).toBeInTheDocument();
     expect(screen.getByText("Relawan: Endah")).toBeInTheDocument();
+  });
+
+  it("shows 'Belum dinilai' and 'RT –' for an incomplete lansia", () => {
+    render(<JadwalCard item={item({ lansia: { ...item().lansia, prioritas: null, rt: null, patokan_rumah: null } })} today={TODAY} />);
+    expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
+    expect(screen.getByText("RT –")).toBeInTheDocument();
   });
 
   it("finished visits show SELESAI and Lihat Laporan only", () => {

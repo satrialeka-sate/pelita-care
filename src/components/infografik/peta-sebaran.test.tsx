@@ -79,4 +79,22 @@ describe("PetaSebaran (PRD 5.7, Figma 1.9)", () => {
     expect(within(total).getByLabelText("P1: 5")).toBeInTheDocument();
     expect(within(total).getByLabelText("P4: 8")).toBeInTheDocument();
   });
+
+  it("notes lansia without RT and those not yet rated (Revisi 1 §5.6)", () => {
+    render(
+      <PetaSebaran
+        data={buildSebaran([
+          { rt: null, prioritas: "P2", jumlah: 3 },
+          { rt: "02", prioritas: null, jumlah: 1 },
+        ])}
+      />,
+    );
+    expect(screen.getByText("3 lansia belum ada RT")).toBeInTheDocument();
+    expect(screen.getByText("1 lansia belum dinilai")).toBeInTheDocument();
+  });
+
+  it("has no such notes when every lansia has RT and priority", () => {
+    render(<PetaSebaran data={buildSebaran([{ rt: "02", prioritas: "P2", jumlah: 1 }])} />);
+    expect(screen.queryByText(/belum ada RT|belum dinilai/)).not.toBeInTheDocument();
+  });
 });

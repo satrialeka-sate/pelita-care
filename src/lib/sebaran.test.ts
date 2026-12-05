@@ -33,6 +33,20 @@ describe("buildSebaran (PRD 5.7)", () => {
     expect(buildSebaran(rows).total).toEqual({ P1: 5, P2: 4, P3: 6, P4: 13 });
   });
 
+  // Revisi 1 §5.6
+  it("counts lansia without RT apart and 'Belum dinilai' in their RT total", () => {
+    const sebaran = buildSebaran([
+      ...rows,
+      { rt: null, prioritas: "P2", jumlah: 2 },
+      { rt: null, prioritas: null, jumlah: 1 },
+      { rt: "01", prioritas: null, jumlah: 3 },
+    ]);
+    expect(sebaran.tanpaRt).toBe(3);
+    expect(sebaran.belumDinilai).toBe(3);
+    expect(sebaran.rts[0]).toMatchObject({ total: 17, belumDinilai: 3 });
+    expect(sebaran.total).toEqual({ P1: 5, P2: 4, P3: 6, P4: 13 });
+  });
+
   it("ignores rows for unknown RTs or priorities (defensive)", () => {
     const odd = [
       { rt: "09", prioritas: "P1", jumlah: 3 },

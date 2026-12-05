@@ -39,11 +39,25 @@ describe("buildDetailSections (PRD 5.4: label-value groups)", () => {
     expect(JSON.stringify(buildDetailSections(lansiaDetail()))).not.toContain("9999010101450001");
   });
 
-  it("shows a dash for empty optional values", () => {
-    const s = buildDetailSections(lansiaDetail({ nik: null, nama_panggilan: null, tinggal_bersama: null }));
-    expect(row(section(s, "identitas"), "NIK KTP")?.value).toBe("—");
-    expect(row(section(s, "identitas"), "Nama Panggilan")?.value).toBe("—");
-    expect(row(section(s, "alamat"), "Tinggal Bersama Siapa")?.value).toBe("—");
+  // Revisi 1 §5.5: empty fields read "Belum diisi" in grey.
+  it("shows 'Belum diisi' (muted) for empty values, including dates and lists", () => {
+    const s = buildDetailSections(
+      lansiaDetail({ nik: null, nama_panggilan: null, tinggal_bersama: null, tanggal_lahir: null, alat_bantu: [] }),
+    );
+    for (const [id, label] of [
+      ["identitas", "NIK KTP"],
+      ["identitas", "Nama Panggilan"],
+      ["identitas", "Tanggal Lahir"],
+      ["alamat", "Tinggal Bersama Siapa"],
+      ["kesehatan", "Alat Bantu"],
+    ] as const) {
+      expect(row(section(s, id), label), label).toMatchObject({ value: "Belum diisi", tone: "muted" });
+    }
+  });
+
+  it("shows 'RT –/03' when the RT is empty", () => {
+    const s = buildDetailSections(lansiaDetail({ rt: null }));
+    expect(row(section(s, "alamat"), "RT / RW")?.value).toBe("– / 03");
   });
 
   it("combines RT and RW into one row", () => {
@@ -117,7 +131,7 @@ describe("buildDetailSections (PRD 5.4: label-value groups)", () => {
     expect(ekonomi.locked).toBe(true);
     expect(row(ekonomi, "Rentang Pendapatan / Bulan")).toMatchObject({ value: "< Rp1 juta", locked: true });
     expect(row(ekonomi, "Status Bantuan Sosial")?.value).toBe("PKH");
-    expect(row(ekonomi, "Sumber Pendapatan Tambahan")?.value).toBe("—");
+    expect(row(ekonomi, "Sumber Pendapatan Tambahan")?.value).toBe("Belum diisi");
   });
 
   it("keeps an unknown legacy option value visible", () => {
@@ -125,8 +139,8 @@ describe("buildDetailSections (PRD 5.4: label-value groups)", () => {
     expect(row(section(s, "kesehatan"), "Status BPJS / Jaminan")?.value).toBe("jamkesda");
   });
 
-  it("shows usia as a dash when unknown", () => {
+  it("shows usia as 'Belum diisi' when unknown", () => {
     const s = buildDetailSections(lansiaDetail({ usia: null }));
-    expect(row(section(s, "identitas"), "Usia")?.value).toBe("—");
+    expect(row(section(s, "identitas"), "Usia")?.value).toBe("Belum diisi");
   });
 });

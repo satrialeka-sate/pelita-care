@@ -66,3 +66,16 @@ describe("lansiaListHref (filter -> URL)", () => {
     expect(lansiaListHref({ search: "Siti & Co" })).toBe("/database/lansia?cari=Siti+%26+Co");
   });
 });
+
+// Revisi 1 §5.5: chip "Belum lengkap" (?lengkap=belum).
+describe("Belum lengkap filter", () => {
+  it("reads ?lengkap=belum and ignores other values", () => {
+    expect(parseLansiaQuery({ lengkap: "belum" })).toEqual({ belumLengkap: true });
+    expect(parseLansiaQuery({ lengkap: "ya" })).toEqual({});
+  });
+
+  it("writes it last and drops it when switched off", () => {
+    expect(lansiaListHref({ search: "siti", belumLengkap: true })).toBe("/database/lansia?cari=siti&lengkap=belum");
+    expect(lansiaListHref({ belumLengkap: true }, { belumLengkap: undefined })).toBe("/database/lansia");
+  });
+});
