@@ -179,11 +179,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(nama).toHaveValue("Siti Aminah");
   });
 
-  it("clears a field's error once it is edited", async () => {
-    setup();
+  it("clears a field's error once it is edited, keeping the others", async () => {
+    setup({ initialDraft: { ...emptyDraft(TODAY), nik: "123" } });
     await next();
     await userEvent.type(screen.getByLabelText("Nama Lengkap *"), "S");
     expect(screen.getByLabelText("Nama Lengkap *")).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText("NIK KTP")).toHaveAccessibleDescription(/NIK harus 16 angka/);
   });
 
   it("moves forward and back keeping what was typed", async () => {
@@ -234,10 +235,10 @@ describe("LansiaForm (PRD 5.5)", () => {
   });
 
   it("checks step 8 before calling the server", async () => {
-    const { action } = setup({ initialDraft: validDraft({ tanggal_foto: "2099-01-01" }) });
+    const { action } = setup({ initialDraft: validDraft({ pemberi_persetujuan: "tetangga_jauh" }) });
     await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("masa depan");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih dari daftar");
     expect(action).not.toHaveBeenCalled();
   });
 

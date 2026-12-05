@@ -55,7 +55,9 @@ const RULES: readonly Rule[] = [
 
 const FALLBACK: Saran = { prioritas: "P4", alasan: "Kondisi stabil, pantau rutin" };
 
-export function saranPrioritas(input: SaranInput): Saran {
+/** Revisi 1 §5.1 no. 6: null until the screening level is filled in. */
+export function saranPrioritas(input: SaranInput): Saran | null {
+  if (!input.tingkat_kondisi) return null;
   const rule = RULES.find((r) => r.when(input));
   return rule ? { prioritas: rule.prioritas, alasan: rule.alasan } : FALLBACK;
 }

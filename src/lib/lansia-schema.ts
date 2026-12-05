@@ -79,7 +79,7 @@ const kontakDraft = z.object({
 
 const isBlankKontak = (k: z.input<typeof kontakDraft>) => !`${k.nama}${k.hubungan}${k.no_hp}`.trim();
 
-/** Contact 2 is optional, but once started it must be complete. */
+/** Contacts are optional (Revisi 1 §5.1 no. 3), but once started must be complete. */
 const kontakOpsional = kontakDraft
   .superRefine((value, ctx) => {
     if (isBlankKontak(value)) return;
@@ -116,15 +116,6 @@ const needShape = Object.fromEntries(
   [K in NeedKey as `ket_${K}`]: ReturnType<typeof optionalText>;
 };
 
-/** A checked need must say what is needed (PRD 7 no. 29-34). */
-function checkNeeds(value: Needs, ctx: z.RefinementCtx) {
-  for (const k of NEED_KEYS) {
-    if (value[`butuh_${k}`] && !value[`ket_${k}`]) {
-      ctx.addIssue({ code: "custom", message: "Tuliskan keterangan kebutuhan", path: [`ket_${k}`] });
-    }
-  }
-}
-
 /** The note of an unchecked need is left over from editing; drop it. */
 function dropUncheckedNotes<T extends Needs>(value: T): T {
   const result = { ...value };
@@ -146,22 +137,22 @@ function shapes(today: string) {
         .max(100, maxLength(100)),
       nama_panggilan: optionalText(50),
       nik,
-      jenis_kelamin: oneOf(O.JENIS_KELAMIN, "Pilih jenis kelamin"),
-      tanggal_lahir: requiredDate("Tanggal lahir", today),
+      jenis_kelamin: optionalOneOf(O.JENIS_KELAMIN),
+      tanggal_lahir: optionalDate("Tanggal lahir", today),
     },
     {
-      alamat: requiredText("Isi alamat lengkap", 300),
-      rt: oneOf(O.RT, "Pilih RT"),
+      alamat: optionalText(300),
+      rt: optionalOneOf(O.RT),
       patokan_rumah: optionalText(200),
-      status_tinggal: oneOf(O.STATUS_TINGGAL, "Pilih status tinggal"),
+      status_tinggal: optionalOneOf(O.STATUS_TINGGAL),
       tinggal_bersama: optionalText(100),
     },
-    { kontak_1: kontak, kontak_2: kontakOpsional },
+    { kontak_1: kontakOpsional, kontak_2: kontakOpsional },
     {
       faskes_rujukan: optionalOneOf(O.FASKES_RUJUKAN),
       status_jaminan: optionalOneOf(O.STATUS_JAMINAN),
       penyakit_kondisi: optionalText(300),
-      tingkat_kondisi: oneOf(O.TINGKAT_KONDISI, "Pilih tingkat kondisi"),
+      tingkat_kondisi: optionalOneOf(O.TINGKAT_KONDISI),
       mobilitas: optionalOneOf(O.MOBILITAS),
       risiko_jatuh: optionalOneOf(O.RISIKO_JATUH),
       alat_bantu: alatBantu,
@@ -176,12 +167,13 @@ function shapes(today: string) {
       status_bansos: optionalText(100),
     },
     {
-      prioritas: oneOf(O.PRIORITAS, "Pilih prioritas"),
+      prioritas: optionalOneOf(O.PRIORITAS),
       alasan_prioritas: z
         .string()
         .trim()
-        .min(10, "Alasan prioritas minimal 10 karakter")
-        .max(500, maxLength(500)),
+        .max(500, maxLength(500))
+        .refine((v) => v === "" || v.length >= 10, "Alasan prioritas minimal 10 karakter")
+        .transform((v) => v || null),
       tanggal_kunjungan_terakhir: optionalDate("Tanggal kunjungan", today),
       pic_relawan_id: z
         .string()
@@ -190,10 +182,9 @@ function shapes(today: string) {
       catatan_terbatas: optionalText(1000),
     },
     {
-      // PRD 8.10: nothing is stored without consent to be recorded.
-      setuju_didata: z
-        .boolean()
-        .refine((v) => v, "Data hanya boleh disimpan bila lansia atau wali setuju didata"),
+      // Revisi 1 §5.7 (client decision, replaces rule 8.10): saving no longer
+      // waits for consent; the detail page flags it until it is recorded.
+      setuju_didata: z.boolean(),
       setuju_difoto: z.boolean(),
       setuju_kontak: z.boolean(),
       pemberi_persetujuan: optionalOneOf(O.PEMBERI_PERSETUJUAN),
@@ -202,10 +193,19 @@ function shapes(today: string) {
   ] as const;
 }
 
+const ALASAN_WAJIB = "Isi alasan prioritas (minimal 10 karakter)";
+
+/** A chosen priority needs its reason (panduan database; DB CHECK too). */
+function checkAlasan(value: { prioritas: string | null; alasan_prioritas: string | null }, ctx: z.RefinementCtx) {
+  if (value.prioritas && !value.alasan_prioritas) {
+    ctx.addIssue({ code: "custom", message: ALASAN_WAJIB, path: ["alasan_prioritas"] });
+  }
+}
+
 /** The whole form; run on the server before saving. */
 export function lansiaSchema(today: string) {
   const all = Object.assign({}, ...shapes(today)) as UnionToIntersection<ReturnType<typeof shapes>[number]>;
-  return z.object(all).superRefine(checkNeeds).transform(dropUncheckedNotes);
+  return z.object(all).superRefine(checkAlasan).transform(dropUncheckedNotes);
 }
 
 type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void
@@ -217,7 +217,7 @@ export function stepSchema(step: number, today: string) {
   if (!Number.isInteger(step) || step < 1 || step > STEP_COUNT) {
     throw new RangeError(`Langkah ${step} tidak ada`);
   }
-  return step === 5 ? z.object(needShape).superRefine(checkNeeds) : z.object(shapes(today)[step - 1]);
+  return step === 7 ? z.object(shapes(today)[6]).superRefine(checkAlasan) : z.object(shapes(today)[step - 1]);
 }
 
 /** Step (1-8) holding a field, from an error key such as "kontak_1.no_hp"; unknown keys go to the last step. */
