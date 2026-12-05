@@ -79,12 +79,12 @@ describe("simpanLansia (PRD 5.5: one transaction, validated on the server)", () 
   it("returns field errors and does not touch the database when invalid", async () => {
     const { db, queries } = fakeSupabase();
     await expect(
-      simpanLansia(db, draft({ nik: "123", setuju_didata: false }), { today: TODAY }),
+      simpanLansia(db, draft({ nik: "123", prioritas: "P2", alasan_prioritas: "" }), { today: TODAY }),
     ).resolves.toEqual({
       ok: false,
       errors: {
         nik: "NIK harus 16 angka",
-        setuju_didata: "Data hanya boleh disimpan bila lansia atau wali setuju didata",
+        alasan_prioritas: "Isi alasan prioritas (minimal 10 karakter)",
       },
     });
     expect(queries).toHaveLength(0);

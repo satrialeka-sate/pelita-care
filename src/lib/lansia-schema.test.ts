@@ -68,7 +68,7 @@ describe("lansiaSchema (whole form, re-checked on the server)", () => {
     expect(data.nama_panggilan).toBeNull();
     expect(data.mobilitas).toBeNull();
     expect(data.pic_relawan_id).toBeNull();
-    expect(data.kontak_1.no_hp).toBe("080022220001");
+    expect(data.kontak_1?.no_hp).toBe("080022220001");
     expect(data.kontak_2).toBeNull();
     expect(data.ket_pangan).toBeNull();
   });
@@ -85,13 +85,28 @@ describe("lansiaSchema (whole form, re-checked on the server)", () => {
     expect(data).not.toHaveProperty("id");
   });
 
-  // PRD 8.10
-  it("refuses to save without consent to be recorded", () => {
-    const result = lansiaSchema(TODAY).safeParse(validDraft({ setuju_didata: false }));
-    expect(result.success).toBe(false);
-    expect(firstErrors(result.error!)).toEqual({
-      setuju_didata: "Data hanya boleh disimpan bila lansia atau wali setuju didata",
+  // Revisi 1 §5.1: only the full name is needed to save; §5.7: consent is not required.
+  it("saves a draft holding only a name, without consent, as nulls", () => {
+    const data = lansiaSchema(TODAY).parse({ ...emptyDraft(TODAY), nama_lengkap: " Mbah Darmi " });
+    expect(data).toMatchObject({
+      nama_lengkap: "Mbah Darmi",
+      jenis_kelamin: null,
+      tanggal_lahir: null,
+      alamat: null,
+      rt: null,
+      status_tinggal: null,
+      kontak_1: null,
+      kontak_2: null,
+      tingkat_kondisi: null,
+      prioritas: null,
+      alasan_prioritas: null,
+      setuju_didata: false,
     });
+  });
+
+  it("still needs the full name (2-100 letters)", () => {
+    const result = lansiaSchema(TODAY).safeParse({ ...emptyDraft(TODAY), nama_lengkap: " " });
+    expect(firstErrors(result.error!)).toEqual({ nama_lengkap: "Nama lengkap minimal 2 huruf" });
   });
 
   it("keeps chosen options and the note of a checked need", () => {
@@ -120,17 +135,17 @@ describe("step 1 · Identitas & Status", () => {
 
   it("reports each problem under its own field", () => {
     expect(
-      errorsOf(
-        1,
-        validDraft({ nama_lengkap: " S ", nik: "12345", jenis_kelamin: "", tanggal_lahir: "", status: "" }),
-      ),
+      errorsOf(1, validDraft({ nama_lengkap: " S ", nik: "12345", jenis_kelamin: "X", status: "" })),
     ).toEqual({
       nama_lengkap: "Nama lengkap minimal 2 huruf",
       nik: "NIK harus 16 angka",
-      jenis_kelamin: "Pilih jenis kelamin",
-      tanggal_lahir: "Isi tanggal lahir",
+      jenis_kelamin: "Pilih dari daftar",
       status: "Pilih status",
     });
+  });
+
+  it("lets gender and birth date stay empty (Revisi 1 §5.1)", () => {
+    expect(errorsOf(1, validDraft({ jenis_kelamin: "", tanggal_lahir: "" }))).toEqual({});
   });
 
   it("allows an empty NIK and ignores spaces in a typed one", () => {
@@ -161,7 +176,7 @@ describe("step 1 · Identitas & Status", () => {
   });
 
   it("rejects a value outside the option list", () => {
-    expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih jenis kelamin" });
+    expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih dari daftar" });
   });
 
   it("only checks its own fields", () => {
@@ -170,22 +185,27 @@ describe("step 1 · Identitas & Status", () => {
 });
 
 describe("step 2 · Alamat & Tempat Tinggal", () => {
-  it("requires address, RT and living status", () => {
-    expect(errorsOf(2, validDraft({ alamat: "  ", rt: "", status_tinggal: "" }))).toEqual({
-      alamat: "Isi alamat lengkap",
-      rt: "Pilih RT",
-      status_tinggal: "Pilih status tinggal",
-    });
+  it("lets address, RT and living status stay empty", () => {
+    expect(errorsOf(2, validDraft({ alamat: "  ", rt: "", status_tinggal: "" }))).toEqual({});
   });
 
-  it("only accepts RT 01-08", () => {
-    expect(errorsOf(2, validDraft({ rt: "09" }))).toEqual({ rt: "Pilih RT" });
+  it("only accepts RT 01-08 and listed living statuses", () => {
+    expect(errorsOf(2, validDraft({ rt: "09", status_tinggal: "kos" }))).toEqual({
+      rt: "Pilih dari daftar",
+      status_tinggal: "Pilih dari daftar",
+    });
     expect(errorsOf(2, validDraft({ rt: "08" }))).toEqual({});
   });
 });
 
 describe("step 3 · Kontak Darurat", () => {
-  it("requires contact 1 and checks the phone format", () => {
+  it("lets contact 1 stay empty, like contact 2", () => {
+    expect(errorsOf(3, validDraft({ kontak_1: { nama: " ", hubungan: "", no_hp: "", terverifikasi: false } }))).toEqual(
+      {},
+    );
+  });
+
+  it("checks a started contact 1 in full, including the phone format", () => {
     expect(
       errorsOf(3, validDraft({ kontak_1: { nama: "", hubungan: "", no_hp: "0712345678", terverifikasi: false } })),
     ).toEqual({
@@ -199,7 +219,7 @@ describe("step 3 · Kontak Darurat", () => {
     const data = lansiaSchema(TODAY).parse(
       validDraft({ kontak_1: { nama: "Rina", hubungan: "Anak", no_hp: "+62 800 2222 0001", terverifikasi: false } }),
     );
-    expect(data.kontak_1.no_hp).toBe("080022220001");
+    expect(data.kontak_1?.no_hp).toBe("080022220001");
   });
 
   it("rejects phone numbers that are too short or too long (boundaries 10 and 13 digits)", () => {
@@ -228,10 +248,9 @@ describe("step 3 · Kontak Darurat", () => {
 });
 
 describe("step 4 · Kesehatan", () => {
-  it("requires the screening level", () => {
-    expect(errorsOf(4, validDraft({ tingkat_kondisi: "" }))).toEqual({
-      tingkat_kondisi: "Pilih tingkat kondisi",
-    });
+  it("lets the screening level stay empty but only accepts listed values", () => {
+    expect(errorsOf(4, validDraft({ tingkat_kondisi: "" }))).toEqual({});
+    expect(errorsOf(4, validDraft({ tingkat_kondisi: "kritis" }))).toEqual({ tingkat_kondisi: "Pilih dari daftar" });
   });
 
   it("does not allow 'Tidak ada' together with an aid", () => {
@@ -248,10 +267,12 @@ describe("step 4 · Kesehatan", () => {
 });
 
 describe("step 5 · Kebutuhan", () => {
-  it("requires a note for every checked need", () => {
-    expect(
-      errorsOf(5, validDraft({ butuh_pangan: true, ket_pangan: " ", butuh_rumah: true, ket_rumah: "Atap bocor" })),
-    ).toEqual({ ket_pangan: "Tuliskan keterangan kebutuhan" });
+  it("accepts a checked need without a note (Revisi 1 §5.1 no. 4)", () => {
+    expect(errorsOf(5, validDraft({ butuh_pangan: true, ket_pangan: " " }))).toEqual({});
+    expect(lansiaSchema(TODAY).parse(validDraft({ butuh_pangan: true, ket_pangan: " " }))).toMatchObject({
+      butuh_pangan: true,
+      ket_pangan: null,
+    });
   });
 
   it("passes when nothing is checked", () => {
@@ -276,12 +297,27 @@ describe("step 6 · Ekonomi & Bantuan", () => {
 });
 
 describe("step 7 · Prioritas & Pendampingan (rule 8.4)", () => {
-  it("requires a priority and a reason of at least 10 characters", () => {
-    expect(errorsOf(7, validDraft({ prioritas: "", alasan_prioritas: " pendek  " }))).toEqual({
-      prioritas: "Pilih prioritas",
+  it("lets priority and reason stay empty together", () => {
+    expect(errorsOf(7, validDraft({ prioritas: "", alasan_prioritas: "" }))).toEqual({});
+  });
+
+  it("needs a reason of at least 10 characters once a priority is chosen", () => {
+    expect(errorsOf(7, validDraft({ alasan_prioritas: "  " }))).toEqual({
+      alasan_prioritas: "Isi alasan prioritas (minimal 10 karakter)",
+    });
+    expect(errorsOf(7, validDraft({ alasan_prioritas: " pendek  " }))).toEqual({
       alasan_prioritas: "Alasan prioritas minimal 10 karakter",
     });
     expect(errorsOf(7, validDraft({ alasan_prioritas: "1234567890" }))).toEqual({});
+    const whole = lansiaSchema(TODAY).safeParse(validDraft({ alasan_prioritas: "" }));
+    expect(firstErrors(whole.error!)).toEqual({ alasan_prioritas: "Isi alasan prioritas (minimal 10 karakter)" });
+  });
+
+  it("rejects an unknown priority and a short reason without priority", () => {
+    expect(errorsOf(7, validDraft({ prioritas: "P5", alasan_prioritas: "pendek" }))).toEqual({
+      prioritas: "Pilih dari daftar",
+      alasan_prioritas: "Alasan prioritas minimal 10 karakter",
+    });
   });
 
   it("checks the volunteer id format", () => {
@@ -299,8 +335,8 @@ describe("step 7 · Prioritas & Pendampingan (rule 8.4)", () => {
 });
 
 describe("step 8 · Foto & Persetujuan", () => {
-  it("requires consent to be recorded", () => {
-    expect(errorsOf(8, validDraft({ setuju_didata: false }))).toHaveProperty("setuju_didata");
+  it("does not require consent to be recorded (Revisi 1 §5.7)", () => {
+    expect(errorsOf(8, validDraft({ setuju_didata: false }))).toEqual({});
   });
 
   it("does not accept a photo date in the future", () => {

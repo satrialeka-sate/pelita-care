@@ -43,8 +43,7 @@ describe("draftFromDetail (edit form starts from the stored profile)", () => {
     expect(lansiaSchema("2026-12-02").safeParse(draftFromDetail(detail)).success).toBe(true);
   });
 
-  it("asks for what older records are missing (a checked need without a note)", () => {
-    const result = lansiaSchema("2026-12-02").safeParse(draftFromDetail(lansiaDetail()));
-    expect(result.error?.issues.map((i) => i.path.join("."))).toEqual(["ket_pendampingan"]);
+  it("accepts an older record with a checked need but no note (Revisi 1 §5.1 no. 4)", () => {
+    expect(lansiaSchema("2026-12-02").safeParse(draftFromDetail(lansiaDetail())).success).toBe(true);
   });
 });

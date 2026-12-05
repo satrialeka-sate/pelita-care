@@ -179,11 +179,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(nama).toHaveValue("Siti Aminah");
   });
 
-  it("clears a field's error once it is edited", async () => {
-    setup();
+  it("clears a field's error once it is edited, keeping the others", async () => {
+    setup({ initialDraft: { ...emptyDraft(TODAY), nik: "123" } });
     await next();
     await userEvent.type(screen.getByLabelText("Nama Lengkap *"), "S");
     expect(screen.getByLabelText("Nama Lengkap *")).not.toHaveAccessibleDescription();
+    expect(screen.getByLabelText("NIK KTP")).toHaveAccessibleDescription(/NIK harus 16 angka/);
   });
 
   it("moves forward and back keeping what was typed", async () => {
@@ -211,6 +212,12 @@ describe("LansiaForm (PRD 5.5)", () => {
     expect(screen.getByRole("radio", { name: /P2 · Tinggi/ })).toBeChecked();
   });
 
+  it("leaves the priority empty when there is no suggestion yet", async () => {
+    setup({ initialDraft: validDraft({ tingkat_kondisi: "", prioritas: "" }) });
+    await goToStep(7);
+    for (const radio of screen.getAllByRole("radio", { name: /^P[1-4]/ })) expect(radio).not.toBeChecked();
+  });
+
   it("keeps a priority already chosen", async () => {
     setup({ initialDraft: validDraft({ prioritas: "P4" }) });
     await goToStep(7);
@@ -228,10 +235,10 @@ describe("LansiaForm (PRD 5.5)", () => {
   });
 
   it("checks step 8 before calling the server", async () => {
-    const { action } = setup({ initialDraft: validDraft({ setuju_didata: false }) });
+    const { action } = setup({ initialDraft: validDraft({ pemberi_persetujuan: "tetangga_jauh" }) });
     await goToStep(8);
     await userEvent.click(screen.getByRole("button", { name: "Simpan Data" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("setuju didata");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih dari daftar");
     expect(action).not.toHaveBeenCalled();
   });
 

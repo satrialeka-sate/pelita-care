@@ -103,7 +103,7 @@ export function LansiaForm({
 
   const goTo = (next: number) => {
     // PRD 8.5: the suggestion is the default priority, the officer may change it.
-    if (next === 7 && !draft.prioritas) setDraft((d) => ({ ...d, prioritas: saranPrioritas(d).prioritas }));
+    if (next === 7 && !draft.prioritas) setDraft((d) => ({ ...d, prioritas: saranPrioritas(d)?.prioritas ?? "" }));
     setErrors({});
     setStep(next);
     setFocus("heading");

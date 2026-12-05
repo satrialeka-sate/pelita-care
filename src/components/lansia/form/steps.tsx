@@ -341,10 +341,17 @@ function Prioritas(props: StepProps) {
           <Star aria-hidden className="size-5" />
           Saran dari isian Anda
         </p>
-        <p className="text-body-s text-text">{saran.alasan}</p>
-        <span>
-          <BadgePrioritas prioritas={saran.prioritas} />
-        </span>
+        {saran ? (
+          <>
+            <p className="text-body-s text-text">{saran.alasan}</p>
+            <span>
+              <BadgePrioritas prioritas={saran.prioritas} />
+            </span>
+          </>
+        ) : (
+          // Revisi 1 §5.1 no. 6: no suggestion until the screening level is known.
+          <p className="text-body-s text-text-2">Isi tingkat kondisi di langkah 4 untuk melihat saran.</p>
+        )}
       </section>
       <FormCard>
         <OptionGroup

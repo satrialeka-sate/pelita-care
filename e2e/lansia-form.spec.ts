@@ -89,11 +89,11 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(page.getByRole("navigation", { name: "Navigasi utama" })).toHaveCount(0);
   });
 
-  test("checks each step before moving on", async ({ page }) => {
+  test("checks each step before moving on: only the name is required", async ({ page }) => {
     await page.goto("/database/lansia/baru");
     await lanjut(page);
     await expect(page.getByText("Nama lengkap minimal 2 huruf")).toBeVisible();
-    await expect(page.getByText("Pilih jenis kelamin")).toBeVisible();
+    await expect(page.getByText("Pilih jenis kelamin")).toHaveCount(0);
     await stepTitle(page, "Identitas & Status");
   });
 
@@ -107,10 +107,6 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
   test("adds a lansia in 8 steps; it gets a kode and shows up in the list", async ({ page }) => {
     await page.goto("/database/lansia/baru");
     await fillRequiredSteps(page);
-
-    // Consent is required to save (rule 8.10).
-    await page.getByRole("button", { name: "Simpan Data" }).click();
-    await expect(page.getByText("Data hanya boleh disimpan bila lansia atau wali setuju didata")).toBeVisible();
 
     const ringkasan = page.getByRole("region", { name: "Ringkasan sebelum disimpan" });
     await expect(ringkasan).toContainText(`${NAMA} (Mbah Uji)`);
