@@ -99,21 +99,28 @@ export function GaleriProvider({ galeri, actions, children, ...lansia }: GaleriP
 
 export type { GaleriActions };
 
-/** Photo hero at the top of the profile card (Revisi 1 §3.2). */
+/** 150 x 120 (5:4), as in the client's mockup (#118). */
+const KOTAK = "w-[150px] shrink-0";
+
+/**
+ * Profile photo left of the name, "like a KTP photo" (#118, client mockup):
+ * the newest gallery photo, tap to open the viewer. Adding photos is in the
+ * Foto card.
+ */
 export function HeroFoto() {
-  const { fotos, utama, nama, prioritas, bolehFoto, buka, tambah } = useGaleri();
+  const { fotos, utama, nama, prioritas, bolehFoto, buka } = useGaleri();
   const terbaru = fotos[0];
 
   if (terbaru) {
     const src = utama.get(terbaru.id) ?? terbaru.thumbUrl;
     return (
-      <div data-testid="hero-foto" className="relative">
+      <div data-testid="hero-foto" className={cn(KOTAK, "relative")}>
         {/* Signed, short-lived Storage URL: nothing for the image optimizer to cache. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src ?? undefined}
           alt={`Foto ${nama}`}
-          className="aspect-[4/3] w-full rounded-2xl bg-input object-cover"
+          className="aspect-[5/4] w-full rounded-2xl bg-input object-cover"
         />
         <button
           type="button"
@@ -121,9 +128,6 @@ export function HeroFoto() {
           onClick={() => buka(0)}
           className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
-        <span className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-black/55 px-2 py-1 text-caption text-white">
-          Foto {formatTanggal(terbaru.tanggal)}
-        </span>
       </div>
     );
   }
@@ -131,20 +135,15 @@ export function HeroFoto() {
   return (
     <div
       data-testid="hero-foto"
-      className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-bg"
+      className={cn(KOTAK, "flex aspect-[5/4] flex-col items-center justify-center gap-1.5 rounded-2xl bg-bg px-2 text-center")}
     >
       <span
         aria-hidden
-        className={cn("flex size-24 items-center justify-center rounded-2xl text-h1", avatarColor(prioritas))}
+        className={cn("flex size-14 items-center justify-center rounded-xl text-h2", avatarColor(prioritas))}
       >
         {initials(nama)}
       </span>
       <p className="text-body-s text-text-2">{bolehFoto ? "Belum ada foto" : "Belum ada izin foto"}</p>
-      {bolehFoto && (
-        <Button variant="soft" className="min-h-11 px-4" onClick={tambah}>
-          Tambah Foto
-        </Button>
-      )}
     </div>
   );
 }

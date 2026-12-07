@@ -65,13 +65,15 @@ beforeEach(() => {
   vi.mocked(uploadFoto).mockClear();
 });
 
-describe("HeroFoto (Revisi 1 §3.2)", () => {
-  it("shows the newest main photo with its date and opens the viewer on it", async () => {
+describe("HeroFoto (Revisi 1 §3.2; KTP-style per client mockup, #118)", () => {
+  it("shows the newest main photo, 150 px wide at 5:4, and opens the viewer on it", async () => {
     const { user } = setup();
     const img = screen.getByRole("img", { name: "Foto Siti Aminah" });
     expect(img).toHaveAttribute("src", "https://x/hero");
-    expect(img).toHaveClass("aspect-[4/3]", "rounded-2xl", "object-cover");
-    expect(screen.getByText("Foto 2 Nov 2026")).toBeInTheDocument();
+    expect(img).toHaveClass("aspect-[5/4]", "w-full", "rounded-2xl", "object-cover");
+    expect(screen.getByTestId("hero-foto")).toHaveClass("w-[150px]", "shrink-0");
+    // The mockup shows the photo alone, without a date label on it.
+    expect(screen.queryByText("Foto 2 Nov 2026")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Buka foto Siti Aminah" }));
     expect(viewer()).toHaveAccessibleName("Foto 1 / 2");
   });
@@ -100,12 +102,14 @@ describe("HeroFoto (Revisi 1 §3.2)", () => {
     expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).not.toHaveAttribute("src");
   });
 
-  it("shows big initials and an add button when there is no photo yet", () => {
+  it("shows initials in the same 5:4 box when there is no photo yet; adding is in the Foto card", () => {
     setup({ list: [], prioritas: null });
     const hero = screen.getByTestId("hero-foto");
+    expect(hero).toHaveClass("w-[150px]", "shrink-0", "aspect-[5/4]");
     expect(within(hero).getByText("SA")).toHaveClass("bg-input");
     expect(hero).toHaveTextContent("Belum ada foto");
-    expect(within(hero).getByRole("button", { name: "Tambah Foto" })).toBeInTheDocument();
+    expect(within(hero).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "Tambah Foto" })).toBeInTheDocument();
   });
 
   it("says there is no consent and offers no button without it", () => {
@@ -179,9 +183,9 @@ describe("adding a photo (Revisi 1 §6.1, §6.2)", () => {
     expect(screen.getByRole("dialog", { name: "Tambah foto" })).toBeInTheDocument();
   });
 
-  it("starts from the hero when there is no photo yet, and can be cancelled", async () => {
+  it("starts from the Foto card when there is no photo yet, and can be cancelled", async () => {
     const { user } = setup({ list: [] });
-    await user.click(within(screen.getByTestId("hero-foto")).getByRole("button", { name: "Tambah Foto" }));
+    await user.click(within(card()).getByRole("button", { name: "Tambah Foto" }));
     await user.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
