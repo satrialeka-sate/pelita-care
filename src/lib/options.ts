@@ -64,6 +64,12 @@ export const KEBUTUHAN_LANSIA = [
   { value: "rumah", label: "Rumah/lingkungan" },
 ] as const satisfies readonly Option[];
 
+/**
+ * Usulan (Revisi 1 §7.6), belum dikonfirmasi klien: from 15 days without a
+ * visit a lansia turns yellow, after 30 days red.
+ */
+export const BATAS_KUNJUNGAN = { kuning: 15, merah: 30 } as const;
+
 /** Usulan: daftar faskes belum diberikan klien. */
 export const FASKES_RUJUKAN = [
   { value: "Puskesmas Cempaka Putih", label: "Puskesmas Cempaka Putih" },

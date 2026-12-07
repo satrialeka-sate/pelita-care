@@ -50,12 +50,7 @@ export function InfografikLansia({ tanggal, ringkasan, titik, kebutuhan }: Infog
     <div className="flex flex-col gap-4 px-4">
       <p className="text-body-s text-text-2">Data per {formatTanggal(tanggal)}</p>
       {ringkasan.total === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface p-6 text-center shadow-sm">
-          <p className="text-body text-text">Belum ada data lansia.</p>
-          <Link href="/database/lansia/baru" className={buttonClasses("primary")}>
-            Tambah Data Lansia
-          </Link>
-        </div>
+        <DataKosong />
       ) : (
         <>
           <KartuAngka ringkasan={ringkasan} />
@@ -67,7 +62,20 @@ export function InfografikLansia({ tanggal, ringkasan, titik, kebutuhan }: Infog
   );
 }
 
-function Kartu({ judul, children }: { judul: string; children: ReactNode }) {
+/** Revisi 1 §7.2: no active lansia yet. */
+export function DataKosong() {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-3xl bg-surface p-6 text-center shadow-sm">
+      <p className="text-body text-text">Belum ada data lansia.</p>
+      <Link href="/database/lansia/baru" className={buttonClasses("primary")}>
+        Tambah Data Lansia
+      </Link>
+    </div>
+  );
+}
+
+/** One card answers one everyday question (Revisi 1 §7.2). */
+export function Kartu({ judul, children }: { judul: string; children: ReactNode }) {
   return (
     <section aria-label={judul} className="flex flex-col gap-4 rounded-3xl bg-surface p-4 shadow-sm">
       <h2 className="text-h3 text-navy">{judul}</h2>

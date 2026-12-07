@@ -51,6 +51,12 @@ isOneToOne: false
       foreignKeyName: "foto_lansia_lansia_id_fkey"
       columns: ["lansia_id"]
 isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "foto_lansia_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
       referencedRelation: "v_lansia"
       referencedColumns: ["id"]
     }
@@ -77,6 +83,12 @@ isOneToOne: false
       foreignKeyName: "kontak_darurat_lansia_id_fkey"
       columns: ["lansia_id"]
 isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kontak_darurat_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
       referencedRelation: "v_lansia"
       referencedColumns: ["id"]
     }
@@ -98,6 +110,12 @@ isOneToOne: false
       columns: ["lansia_id"]
 isOneToOne: false
       referencedRelation: "lansia"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kunjungan_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "kunjungan_lansia_id_fkey"
@@ -159,6 +177,14 @@ isOneToOne: false
             "v_kebutuhan": {
                   Row: {
                     "jumlah": number | null,"kebutuhan": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_lama_kunjungan": {
+                  Row: {
+                    "foto_path": string | null,"foto_thumb_path": string | null,"hari": number | null,"id": string,"nama_lengkap": string,"prioritas": string | null,"rt": string | null,"setuju_difoto": boolean
                   }
                   ComputedFields: never
                   Relationships: [
