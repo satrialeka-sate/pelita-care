@@ -11,8 +11,8 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Detail Lansia" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeVisible();
     await expect(page.getByText("PC-RW03-0001 · didata")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
-    await expect(page.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /^Telepon kontak darurat/ })).toHaveAttribute("href", "tel:080022220001");
+    await expect(page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ })).toHaveAttribute(
       "href",
       "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001",
     );
