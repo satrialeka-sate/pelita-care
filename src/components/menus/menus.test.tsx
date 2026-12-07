@@ -39,11 +39,11 @@ describe("DATABASE_MENU (PRD 5.2)", () => {
 });
 
 describe("KUNJUNGAN_MENU (PRD 6.1)", () => {
-  it("links input and schedule; Infografik Kunjungan is not built yet", () => {
+  it("links input, schedule and Infografik Kunjungan (Revisi 1 §7.1)", () => {
     expect(routes(KUNJUNGAN_MENU)).toEqual([
       ["Input Jadwal Kunjungan", "/kunjungan/baru"],
       ["Jadwal Kunjungan", "/kunjungan/jadwal"],
-      ["Infografik Kunjungan", "modal"],
+      ["Infografik Kunjungan", "/kunjungan/infografik"],
     ]);
   });
 });

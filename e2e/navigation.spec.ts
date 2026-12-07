@@ -87,7 +87,7 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
     await expect(page).toHaveURL("/");
   });
 
-  test("Beranda → Kunjungan Lansia; Infografik Kunjungan opens the modal", async ({ page }) => {
+  test("Beranda → Kunjungan Lansia; Infografik Kunjungan opens its page", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "2. Kunjungan Lansia" }).click();
     await expect(page).toHaveURL("/kunjungan");
@@ -96,8 +96,9 @@ test.describe("Module menus (PRD 5.2, 6.1)", () => {
     expect(await noHorizontalScroll(page)).toBeLessThanOrEqual(0);
     await expectReadablePill(page);
 
-    await page.getByRole("button", { name: "3. Infografik Kunjungan" }).click();
-    await expect(page.getByRole("dialog", { name: /under construction/i })).toBeVisible();
+    await page.getByRole("link", { name: "3. Infografik Kunjungan" }).click();
+    await expect(page).toHaveURL("/kunjungan/infografik");
+    await expect(page.getByRole("heading", { level: 1, name: "Infografik Kunjungan" })).toBeVisible();
   });
 
   test("the Kunjungan tab opens the Kunjungan menu", async ({ page }) => {
