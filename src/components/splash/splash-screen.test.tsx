@@ -54,6 +54,8 @@ describe("SplashScreen (PRD Revisi 1 §2)", () => {
 });
 
 describe("SPLASH_SKIP_SCRIPT (runs before the first paint)", () => {
+  // Our own constant, evaluated the way the browser runs the inline script.
+  // eslint-disable-next-line sonarjs/code-eval
   const run = () => new Function(SPLASH_SKIP_SCRIPT)();
 
   beforeEach(() => {

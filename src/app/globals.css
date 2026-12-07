@@ -127,3 +127,67 @@ body {
   box-shadow: none;
   transform: none;
 }
+
+/* Revisi 1 §2: logo splash, about 2.2 s. Background = manifest
+   background_color, so the PWA launch screen does not flicker. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: #f3f3fd;
+  cursor: pointer;
+  animation: splash-pudar 0.3s ease-in 1.9s both;
+}
+html[data-splash="skip"] .splash {
+  display: none;
+}
+.splash-logo {
+  width: min(78vw, 340px);
+  height: auto;
+}
+.splash-ilustrasi {
+  animation: splash-naik 0.6s ease-out both;
+}
+.splash-gores {
+  stroke-dasharray: 1 2;
+  animation: splash-tulis 1.2s ease-in-out 0.5s both;
+}
+.splash-tagline {
+  animation: splash-muncul 0.3s ease-out 1.6s both;
+}
+.splash-api {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: splash-nyala 0.3s ease-out 1.6s both;
+}
+@keyframes splash-naik {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes splash-tulis {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes splash-muncul {
+  from { opacity: 0; }
+}
+@keyframes splash-nyala {
+  from { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.15); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-pudar {
+  to { opacity: 0; }
+}
+/* Reduce motion: the still logo only. */
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .splash * {
+    animation: none !important;
+  }
+}
