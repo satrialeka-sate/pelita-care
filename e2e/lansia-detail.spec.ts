@@ -21,6 +21,23 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(prioritas).toContainText("Rina Kartika");
   });
 
+  // #118: KTP-style photo box (150 × 120) left of the name, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`the profile photo sits left of the name at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      const foto = (await page.getByTestId("hero-foto").boundingBox())!;
+      const nama = (await page.getByRole("heading", { level: 2, name: "Siti Aminah" }).boundingBox())!;
+      expect(foto.width).toBe(150);
+      expect(foto.height).toBe(120);
+      expect(foto.x + foto.width).toBeLessThan(nama.x);
+      expect(nama.y).toBeGreaterThanOrEqual(foto.y);
+      expect(nama.y).toBeLessThan(foto.y + foto.height);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+
   // Revisi 1 §4: equal width, one-line labels, at 390 and 360 px.
   for (const width of [390, 360]) {
     test(`Telepon and Kunjungi sit side by side at ${width}px`, async ({ page }) => {
