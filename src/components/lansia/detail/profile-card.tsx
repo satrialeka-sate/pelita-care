@@ -15,15 +15,16 @@ const phone = <Phone aria-hidden className={ICON} />;
 const label = (column: "status" | "jenis_kelamin", value: string | null) =>
   value ? optionLabel(fieldByColumn(column)!, value) : "—";
 
-/** Top card of the detail page (PRD 5.4); the photo hero comes first (Revisi 1 §3.2). */
+/** Top card of the detail page (PRD 5.4); the photo sits left of the name (#118). */
 export function ProfileCard({ lansia, hero }: { lansia: LansiaDetail; hero?: ReactNode }) {
   const kontak1 = lansia.kontak.find((k) => k.urutan === 1);
   const aktif = lansia.status === "aktif";
 
   return (
     <section aria-label="Profil" className="flex flex-col gap-4 rounded-3xl bg-surface p-4 shadow-sm">
-      {hero}
-      <div className="flex items-center gap-4">
+      {/* #118: the photo left of the name, like a KTP. */}
+      <div className="flex items-start gap-4">
+        {hero}
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <h2 className="text-h2 text-navy">{lansia.nama_lengkap}</h2>
           {lansia.nama_panggilan && <p className="text-body-s text-text-2">Panggilan: {lansia.nama_panggilan}</p>}
