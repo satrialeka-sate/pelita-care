@@ -54,6 +54,16 @@ export const STATUS_TINGGAL = [
   { value: "lainnya", label: "Lainnya", description: "Misalnya dengan pendamping." },
 ] as const satisfies readonly Option[];
 
+/** The six needs of a lansia (butuh_* columns), in PRD order (Revisi 1 §7.5). */
+export const KEBUTUHAN_LANSIA = [
+  { value: "kesehatan", label: "Kesehatan/obat" },
+  { value: "pendampingan", label: "Pendampingan" },
+  { value: "pangan", label: "Pangan" },
+  { value: "sosial", label: "Sosial/emosional" },
+  { value: "transportasi", label: "Transportasi" },
+  { value: "rumah", label: "Rumah/lingkungan" },
+] as const satisfies readonly Option[];
+
 /** Usulan: daftar faskes belum diberikan klien. */
 export const FASKES_RUJUKAN = [
   { value: "Puskesmas Cempaka Putih", label: "Puskesmas Cempaka Putih" },
