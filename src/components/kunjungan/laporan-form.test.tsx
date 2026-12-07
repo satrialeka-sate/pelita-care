@@ -105,7 +105,6 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     expect(action).not.toHaveBeenCalled();
   });
 
-  // Types a lot; slow when the whole suite runs with coverage.
   it("sends the report and opens Laporan Terkirim", async () => {
     const { action, user } = setup();
     await user.click(screen.getByRole("button", { name: "Bertemu langsung" }));
@@ -134,7 +133,7 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
       },
       true,
     );
-  }, 15_000);
+  });
 
   it("saves an incomplete draft without leaving the page", async () => {
     const { action, user } = setup();

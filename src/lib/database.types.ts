@@ -156,7 +156,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_lansia": {
+            "v_kebutuhan": {
+                  Row: {
+                    "jumlah": number | null,"kebutuhan": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_lansia": {
                   Row: {
                     "alamat": string | null,"alasan_prioritas": string | null,"alat_bantu": (string)[],"butuh_kesehatan": boolean,"butuh_pangan": boolean,"butuh_pendampingan": boolean,"butuh_rumah": boolean,"butuh_sosial": boolean,"butuh_transportasi": boolean,"catatan_terbatas": string | null,"created_at": string,"data_lengkap": boolean | null,"faskes_rujukan": string | null,"foto_path": string | null,"foto_thumb_path": string | null,"id": string,"jenis_kelamin": string | null,"ket_kesehatan": string | null,"ket_pangan": string | null,"ket_pendampingan": string | null,"ket_rumah": string | null,"ket_sosial": string | null,"ket_transportasi": string | null,"kode": string,"kondisi_ekonomi": string | null,"mobilitas": string | null,"nama_lengkap": string,"nama_panggilan": string | null,"nik": string | null,"patokan_rumah": string | null,"pemberi_persetujuan": string | null,"penanggung_biaya": string | null,"penyakit_kondisi": string | null,"pic_relawan_id": string | null,"prioritas": string | null,"rentang_pendapatan": string | null,"risiko_jatuh": string | null,"rt": string | null,"rw": string,"setuju_didata": boolean,"setuju_difoto": boolean,"setuju_kontak": boolean,"status": string,"status_bansos": string | null,"status_jaminan": string | null,"status_tinggal": string | null,"sumber_pendapatan_tambahan": string | null,"sumber_pendapatan_utama": string | null,"tanggal_foto": string | null,"tanggal_kunjungan_terakhir": string | null,"tanggal_lahir": string | null,"tanggal_pendataan": string,"tinggal_bersama": string | null,"tingkat_kondisi": string | null,"updated_at": string,"usia": number | null
                   }
@@ -169,6 +177,14 @@ isOneToOne: false
       referencedRelation: "relawan"
       referencedColumns: ["id"]
     }
+                  ]
+                },"v_ringkasan_lansia": {
+                  Row: {
+                    "p1": number | null,"p2": number | null,"tinggal_sendiri": number | null,"total": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"v_sebaran_rt": {
                   Row: {

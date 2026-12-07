@@ -9,6 +9,9 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     restoreMocks: true,
+    // The long form tests type a lot; under full coverage on a busy machine
+    // they can pass 5 s. Logic is unchanged, only the patience.
+    testTimeout: 15_000,
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
