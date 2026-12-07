@@ -53,11 +53,15 @@ describe("DetailSectionCard", () => {
 });
 
 describe("ProfileCard", () => {
-  // Revisi 1 §3.2: the large photo is the top of the profile card.
-  it("puts the photo hero first", () => {
+  // #118 (client mockup, "like a KTP photo"): the photo sits left of the name.
+  it("puts the photo left of the name, priority and status", () => {
     render(<ProfileCard lansia={lansiaDetail()} hero={<div data-testid="hero" />} />);
     const card = screen.getByRole("region", { name: "Profil" });
-    expect(card.firstElementChild).toBe(screen.getByTestId("hero"));
+    const row = card.firstElementChild!;
+    expect(row.firstElementChild).toBe(screen.getByTestId("hero"));
+    expect(row).toHaveClass("flex", "items-start", "gap-4");
+    expect(row).toContainElement(screen.getByRole("heading", { level: 2, name: "Siti Aminah" }));
+    expect(row).toContainElement(screen.getByText("P1 · Sangat Tinggi"));
   });
 
   it("shows identity, priority, status, kode and date, and the three tiles", () => {

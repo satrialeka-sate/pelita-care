@@ -21,13 +21,39 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(prioritas).toContainText("Rina Kartika");
   });
 
+  // #118: KTP-style photo box (150 × 120) left of the name, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`the profile photo sits left of the name at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      // boundingBox() does not wait; the photo streams in after the name.
+      const fotoBox = page.getByTestId("hero-foto");
+      const namaBox = page.getByRole("heading", { level: 2, name: "Siti Aminah" });
+      await expect(fotoBox).toBeVisible();
+      await expect(namaBox).toBeVisible();
+      const foto = (await fotoBox.boundingBox())!;
+      const nama = (await namaBox.boundingBox())!;
+      expect(foto.width).toBe(150);
+      expect(foto.height).toBe(120);
+      expect(foto.x + foto.width).toBeLessThan(nama.x);
+      expect(nama.y).toBeGreaterThanOrEqual(foto.y);
+      expect(nama.y).toBeLessThan(foto.y + foto.height);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+
   // Revisi 1 §4: equal width, one-line labels, at 390 and 360 px.
   for (const width of [390, 360]) {
     test(`Telepon and Kunjungi sit side by side at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(SITI);
-      const telepon = await page.getByRole("link", { name: /^Telepon kontak darurat/ }).boundingBox();
-      const kunjungi = await page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ }).boundingBox();
+      const teleponLink = page.getByRole("link", { name: /^Telepon kontak darurat/ });
+      const kunjungiLink = page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ });
+      await expect(teleponLink).toBeVisible();
+      await expect(kunjungiLink).toBeVisible();
+      const telepon = await teleponLink.boundingBox();
+      const kunjungi = await kunjungiLink.boundingBox();
       expect(telepon!.y).toBe(kunjungi!.y);
       expect(telepon!.width).toBe(kunjungi!.width);
       for (const box of [telepon!, kunjungi!]) expect(box.height).toBe(56);
