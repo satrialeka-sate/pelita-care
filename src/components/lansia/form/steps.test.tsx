@@ -231,6 +231,22 @@ describe("step 1 · Identitas & Status", () => {
     expect(screen.getByLabelText("NIK KTP")).toHaveAttribute("inputmode", "numeric");
   });
 
+  // #119: Agama after the age, the six recognised religions as chips.
+  it("picks Agama from the six recognised religions", async () => {
+    render(<Harness step={1} />);
+    const group = screen.getByRole("group", { name: "Agama" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Islam",
+      "Kristen",
+      "Katolik",
+      "Hindu",
+      "Buddha",
+      "Konghucu",
+    ]);
+    await userEvent.click(within(group).getByRole("button", { name: "Katolik" }));
+    expect(latest.agama).toBe("katolik");
+  });
+
   it("leaves the age empty until a birth date is set", () => {
     render(<Harness step={1} />);
     expect(screen.getByLabelText("Usia")).toHaveValue("");

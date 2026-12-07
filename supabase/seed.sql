@@ -85,6 +85,20 @@ insert into lansia (
    'P2', 'Pindah ikut anak ke Bekasi, data disimpan sebagai riwayat', current_date - 100, null, null,
    true, false, false, 'wali');
 
+-- Agama (#119), added after the original columns.
+update lansia set agama = v.agama
+from (values
+  ('b0000000-0000-4000-8000-000000000001'::uuid, 'islam'),
+  ('b0000000-0000-4000-8000-000000000002'::uuid, 'islam'),
+  ('b0000000-0000-4000-8000-000000000003'::uuid, 'kristen'),
+  ('b0000000-0000-4000-8000-000000000004'::uuid, 'katolik'),
+  ('b0000000-0000-4000-8000-000000000005'::uuid, 'islam'),
+  ('b0000000-0000-4000-8000-000000000006'::uuid, 'hindu'),
+  ('b0000000-0000-4000-8000-000000000007'::uuid, 'buddha'),
+  ('b0000000-0000-4000-8000-000000000008'::uuid, 'islam')
+) as v(id, agama)
+where lansia.id = v.id;
+
 insert into kontak_darurat (lansia_id, urutan, nama, hubungan, no_hp, terverifikasi) values
   ('b0000000-0000-4000-8000-000000000001', 1, 'Agus Setiawan', 'anak', '080022220001', true),
   ('b0000000-0000-4000-8000-000000000001', 2, 'Lina Marlina', 'tetangga', '080022220002', false),

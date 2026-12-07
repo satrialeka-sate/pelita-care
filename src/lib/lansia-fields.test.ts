@@ -20,7 +20,7 @@ describe("LANSIA_FIELDS (PRD 7, numbered in the client's order)", () => {
   });
 
   it("puts the consent fields after no. 47, unnumbered", () => {
-    const tail = LANSIA_FIELDS.slice(47);
+    const tail = LANSIA_FIELDS.slice(LANSIA_FIELDS.findIndex((f) => f.no === 47) + 1);
     expect(tail.map((f) => f.no)).toEqual([null, null, null, null]);
     expect(tail.map((f) => f.label)).toEqual([
       "Setuju Didata",
@@ -41,7 +41,22 @@ describe("LANSIA_FIELDS (PRD 7, numbered in the client's order)", () => {
     expect([35, 36, 37, 38, 39, 40].map(steps)).toEqual(Array(6).fill(6));
     expect([41, 42, 43, 44, 45].map(steps)).toEqual(Array(5).fill(7));
     expect([46, 47].map(steps)).toEqual([8, 8]);
-    expect(LANSIA_FIELDS.slice(47).every((f) => f.step === 8)).toBe(true);
+    expect(LANSIA_FIELDS.slice(-4).every((f) => f.step === 8)).toBe(true);
+  });
+
+  // #119 (client, 8 Dec 2026): Agama is new, so it has no spreadsheet number.
+  it("adds Agama right after Usia on step 1, unnumbered", () => {
+    const i = LANSIA_FIELDS.findIndex((f) => f.label === "Agama");
+    expect(LANSIA_FIELDS[i - 1].label).toBe("Usia");
+    expect(LANSIA_FIELDS[i]).toMatchObject({ no: null, step: 1, source: { kind: "column", column: "agama" } });
+    expect(LANSIA_FIELDS[i].options?.map((o) => o.label)).toEqual([
+      "Islam",
+      "Kristen",
+      "Katolik",
+      "Hindu",
+      "Buddha",
+      "Konghucu",
+    ]);
   });
 
   it("marks exactly the values PRD 8.11 shows masked or locked", () => {
@@ -115,7 +130,7 @@ describe("optionLabel", () => {
 describe("exportHeader (Excel / Google Sheets, later phase)", () => {
   it("lists every label in the client's column order", () => {
     const header = exportHeader();
-    expect(header).toHaveLength(51);
+    expect(header).toHaveLength(52);
     expect(header.slice(0, 4)).toEqual(["ID Lansia", "Tanggal Pendataan", "Status", "Nama Lengkap"]);
     expect(header.at(-1)).toBe("Pemberi Persetujuan");
   });

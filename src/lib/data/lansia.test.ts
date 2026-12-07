@@ -198,6 +198,7 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
   const lengkap = {
     jenis_kelamin: "P",
     tanggal_lahir: "1945-01-01",
+    agama: "islam",
     alamat: "Jl. Contoh 1",
     status_tinggal: "sendiri",
     tingkat_kondisi: "berat",
@@ -216,7 +217,7 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
     });
     expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "select")[0][0]).toBe(
-      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
+      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, agama, alamat, " +
         "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan), " +
         "foto_path, foto_thumb_path, setuju_difoto",
     );
@@ -230,7 +231,7 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
       alasan_prioritas: null, kontak_darurat: null,
     };
     const result = await getLansiaRingkas(fakeSupabase({ data: row }).db, ID);
-    expect(result?.kurang).toHaveLength(9);
+    expect(result?.kurang).toHaveLength(10);
     expect(result?.kurang[0]).toEqual({ label: "Jenis kelamin", langkah: 1 });
   });
 

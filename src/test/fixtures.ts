@@ -13,6 +13,7 @@ export function lansiaDetail(overrides: Partial<LansiaDetail> = {}): LansiaDetai
     jenis_kelamin: "P",
     tanggal_lahir: "1945-03-12",
     usia: 81,
+    agama: "islam",
     alamat: "Jl. Cempaka Putih Barat XI No. 3",
     rt: "01",
     rw: "03",

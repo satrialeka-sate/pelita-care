@@ -29,6 +29,7 @@ describe("buildDetailSections (PRD 5.4: label-value groups)", () => {
       "Jenis Kelamin": "Perempuan",
       "Tanggal Lahir": "12 Mar 1945",
       Usia: "81 tahun (otomatis)",
+      Agama: "Islam",
     });
   });
 

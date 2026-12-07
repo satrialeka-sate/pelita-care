@@ -38,6 +38,7 @@ async function fillRequiredSteps(page: Page) {
   await page.getByRole("button", { name: "Perempuan" }).click();
   await page.getByLabel("Tanggal Lahir").fill("1948-03-14");
   await expect(page.getByLabel("Usia")).toHaveValue(/^\d+ tahun$/);
+  await page.getByRole("group", { name: "Agama" }).getByRole("button", { name: "Islam" }).click();
   await lanjut(page);
 
   await stepTitle(page, "Alamat & Tempat Tinggal");
@@ -111,12 +112,12 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await page.getByRole("button", { name: "Simpan Sekarang" }).click();
 
     const sheet = page.getByRole("dialog", { name: "Data belum lengkap" });
-    await expect(sheet).toContainText("Masih ada 9 isian kosong.");
+    await expect(sheet).toContainText("Masih ada 10 isian kosong.");
     await sheet.getByRole("button", { name: "Simpan", exact: true }).click();
 
     await expect(page.getByRole("heading", { level: 1, name: "Data tersimpan, belum lengkap" })).toBeVisible();
     await page.getByRole("link", { name: "Nanti Saja" }).click();
-    await expect(page.getByRole("region", { name: "Data belum lengkap · 9 isian kosong" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Data belum lengkap · 10 isian kosong" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Persetujuan didata belum dicatat" })).toBeVisible();
 
     await page.goto("/database/lansia?lengkap=belum");

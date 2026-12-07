@@ -21,7 +21,7 @@ language sql as $$ select id from public.simpan_lansia(null, p, k) $$;
 create function pg_temp.lengkap(extra jsonb default '{}') returns jsonb
 language sql as $$
   select jsonb_build_object(
-    'nama_lengkap', 'E2E Lengkap', 'jenis_kelamin', 'P', 'tanggal_lahir', '1950-01-01',
+    'nama_lengkap', 'E2E Lengkap', 'jenis_kelamin', 'P', 'tanggal_lahir', '1950-01-01', 'agama', 'islam',
     'alamat', 'Jl. Contoh 1', 'rt', '02', 'status_tinggal', 'sendiri',
     'tingkat_kondisi', 'sedang', 'prioritas', 'P3', 'alasan_prioritas', 'Kondisi stabil, pantau rutin'
   ) || extra

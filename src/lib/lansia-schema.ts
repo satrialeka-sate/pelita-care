@@ -141,6 +141,7 @@ function shapes(today: string) {
       nik,
       jenis_kelamin: optionalOneOf(O.JENIS_KELAMIN),
       tanggal_lahir: optionalDate("Tanggal lahir", today),
+      agama: optionalOneOf(O.AGAMA),
     },
     {
       alamat: optionalText(300),
@@ -252,6 +253,7 @@ export function emptyDraft(today: string): LansiaDraft {
     nik: "",
     jenis_kelamin: "",
     tanggal_lahir: "",
+    agama: "",
     alamat: "",
     rt: "",
     patokan_rumah: "",
