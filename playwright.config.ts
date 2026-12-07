@@ -49,6 +49,13 @@ export default defineConfig({
     ...devices["Pixel 7"],
     viewport: { width: 390, height: 844 },
     httpCredentials: { username: E2E_USER, password: E2E_PASSWORD },
+    // The splash (Revisi 1 §2) would cover every first page; splash.spec turns it back on.
+    storageState: {
+      cookies: [
+        { name: "pelita-splash", value: "mati", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" },
+      ],
+      origins: [],
+    },
   },
   projects: [
     // Read-only specs assert seed counts, so they must not race with writes.

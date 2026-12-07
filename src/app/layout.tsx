@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SplashScreen } from "@/components/splash/splash-screen";
+import { SPLASH_SKIP_SCRIPT } from "@/components/splash/splash-skip";
 import "./globals.css";
 
 const satoshi = localFont({
@@ -35,8 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="id"
       className={`${satoshi.variable} ${jakarta.variable} h-full antialiased`}
+      // SPLASH_SKIP_SCRIPT may add data-splash before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SKIP_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-bg text-body text-text">
+        <SplashScreen />
         <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col">
           {children}
         </div>
