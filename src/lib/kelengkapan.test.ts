@@ -8,6 +8,7 @@ import { emptyDraft } from "./lansia-schema";
 const lengkap: KelengkapanData = {
   jenis_kelamin: "P",
   tanggal_lahir: "1945-01-01",
+  agama: "islam",
   alamat: "Jl. Cempaka Putih Barat No. 1",
   rt: "03",
   status_tinggal: "sendiri",
@@ -17,12 +18,13 @@ const lengkap: KelengkapanData = {
   ada_kontak_1: true,
 };
 
-// Revisi 1 §5.2: the nine fields that used to be required.
+// Revisi 1 §5.2: the nine fields that used to be required, plus Agama (#119).
 describe("ISIAN_LENGKAP", () => {
-  it("lists the nine fields with their label and form step, in form order", () => {
+  it("lists the ten fields with their label and form step, in form order", () => {
     expect(ISIAN_LENGKAP.map(({ label, langkah }) => [label, langkah])).toEqual([
       ["Jenis kelamin", 1],
       ["Tanggal lahir", 1],
+      ["Agama", 1],
       ["Alamat lengkap", 2],
       ["RT", 2],
       ["Status tinggal", 2],
@@ -35,7 +37,7 @@ describe("ISIAN_LENGKAP", () => {
 });
 
 describe("cekKelengkapan", () => {
-  it("is complete when all nine fields are filled", () => {
+  it("is complete when all ten fields are filled", () => {
     expect(cekKelengkapan(lengkap)).toEqual({ lengkap: true, kurang: [] });
   });
 
@@ -60,8 +62,8 @@ describe("cekKelengkapan", () => {
     ]);
   });
 
-  it("treats a lansia with only a name as missing all nine", () => {
-    expect(cekKelengkapan({ ada_kontak_1: false }).kurang).toHaveLength(9);
+  it("treats a lansia with only a name as missing all ten", () => {
+    expect(cekKelengkapan({ ada_kontak_1: false }).kurang).toHaveLength(10);
   });
 });
 

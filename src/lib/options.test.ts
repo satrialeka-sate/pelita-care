@@ -27,6 +27,8 @@ describe("option lists that mirror database CHECK constraints", () => {
   it.each([
     ["STATUS_LANSIA", options.STATUS_LANSIA, ["aktif", "pindah", "meninggal", "tidak_aktif"]],
     ["JENIS_KELAMIN", options.JENIS_KELAMIN, ["L", "P"]],
+    // #119: only the six religions recognised in Indonesia (client decision).
+    ["AGAMA", options.AGAMA, ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu"]],
     ["TINGKAT_KONDISI", options.TINGKAT_KONDISI, ["ringan", "sedang", "berat"]],
     ["RT", options.RT, ["01", "02", "03", "04", "05", "06", "07", "08"]],
   ] as const)("%s matches the database", (_, list, expected) => {

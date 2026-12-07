@@ -21,6 +21,7 @@ function validDraft(overrides: Partial<LansiaDraft> = {}): LansiaDraft {
     nik: "9999010101450001",
     jenis_kelamin: "P",
     tanggal_lahir: "1945-01-01",
+    agama: "islam",
     alamat: "Jl. Cempaka Putih Barat No. 1",
     rt: "03",
     status_tinggal: "sendiri",
@@ -178,6 +179,12 @@ describe("step 1 · Identitas & Status", () => {
 
   it("rejects a value outside the option list", () => {
     expect(errorsOf(1, validDraft({ jenis_kelamin: "X" }))).toEqual({ jenis_kelamin: "Pilih dari daftar" });
+  });
+
+  // #119: Agama may be skipped for now, but only the six recognised religions.
+  it("accepts an empty Agama and rejects anything outside the list", () => {
+    expect(errorsOf(1, validDraft({ agama: "" }))).toEqual({});
+    expect(errorsOf(1, validDraft({ agama: "kepercayaan" }))).toEqual({ agama: "Pilih dari daftar" });
   });
 
   it("only checks its own fields", () => {
