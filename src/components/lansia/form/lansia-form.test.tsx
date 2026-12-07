@@ -24,6 +24,7 @@ function validDraft(overrides: Partial<LansiaDraft> = {}): LansiaDraft {
     nama_lengkap: "Siti Aminah",
     jenis_kelamin: "P",
     tanggal_lahir: "1948-03-14",
+    agama: "islam",
     alamat: "Jl. Cempaka Putih Barat XIV No. 21",
     rt: "05",
     status_tinggal: "sendiri",
@@ -366,8 +367,8 @@ describe("Simpan Sekarang", () => {
   it("asks for confirmation listing the empty fields, with optional consent", async () => {
     const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", rt: "04" } });
     await userEvent.click(simpanSekarang());
-    expect(sheet()).toHaveTextContent("Masih ada 8 isian kosong. Data tetap bisa disimpan dan dilengkapi nanti.");
-    expect(within(sheet()).getAllByRole("listitem")).toHaveLength(8);
+    expect(sheet()).toHaveTextContent("Masih ada 9 isian kosong. Data tetap bisa disimpan dan dilengkapi nanti.");
+    expect(within(sheet()).getAllByRole("listitem")).toHaveLength(9);
     expect(within(sheet()).getByRole("checkbox", { name: "Lansia atau wali sudah setuju didata" })).not.toBeChecked();
     expect(action).not.toHaveBeenCalled();
   });

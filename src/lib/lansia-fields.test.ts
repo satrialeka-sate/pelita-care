@@ -130,7 +130,7 @@ describe("optionLabel", () => {
 describe("exportHeader (Excel / Google Sheets, later phase)", () => {
   it("lists every label in the client's column order", () => {
     const header = exportHeader();
-    expect(header).toHaveLength(51);
+    expect(header).toHaveLength(52);
     expect(header.slice(0, 4)).toEqual(["ID Lansia", "Tanggal Pendataan", "Status", "Nama Lengkap"]);
     expect(header.at(-1)).toBe("Pemberi Persetujuan");
   });

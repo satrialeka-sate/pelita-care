@@ -92,6 +92,7 @@ function Identitas(props: StepProps) {
           </div>
           <p className="text-body-s text-muted">Usia terisi otomatis.</p>
         </div>
+        <ChipGroup label="Agama" options={O.AGAMA} {...choice(props, "agama")} />
       </FormCard>
     </>
   );

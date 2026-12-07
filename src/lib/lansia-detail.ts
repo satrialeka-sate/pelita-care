@@ -26,6 +26,7 @@ const BELUM_DIISI = "Belum diisi";
 const DATE_COLUMNS = new Set(["tanggal_pendataan", "tanggal_lahir", "tanggal_kunjungan_terakhir", "tanggal_foto"]);
 
 const byNo = (no: number) => LANSIA_FIELDS.find((f) => f.no === no)!;
+const AGAMA = LANSIA_FIELDS.find((f) => f.label === "Agama")!;
 const range = (from: number, to: number) =>
   LANSIA_FIELDS.filter((f) => f.no !== null && f.no >= from && f.no <= to);
 
@@ -93,7 +94,8 @@ export function buildDetailSections(lansia: LansiaDetail): DetailSection[] {
       id: "identitas",
       title: "Identitas & Status",
       subtitle: "Data pokok lansia",
-      rows: range(1, 9).map((f) => columnRow(f, lansia)),
+      // Agama (#119) is unnumbered; the client wants it right after Usia.
+      rows: [...range(1, 9), AGAMA].map((f) => columnRow(f, lansia)),
     },
     {
       id: "alamat",

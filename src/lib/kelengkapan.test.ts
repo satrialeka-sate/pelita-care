@@ -97,7 +97,7 @@ describe("kelengkapanDraft (form, before saving)", () => {
     const { kurang } = kelengkapanDraft(draft);
     expect(kurang.map((k) => k.label)).not.toContain("RT");
     expect(kurang.map((k) => k.label)).toContain("Kontak darurat 1");
-    expect(kurang).toHaveLength(8);
+    expect(kurang).toHaveLength(9);
   });
 
   it("counts contact 1 once anything is typed in it", () => {

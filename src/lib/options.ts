@@ -34,6 +34,19 @@ export const JENIS_KELAMIN = [
   { value: "P", label: "Perempuan" },
 ] as const satisfies readonly Option[];
 
+/**
+ * #119 (client, 8 Dec 2026): only the six religions recognised in Indonesia.
+ * Must match the CHECK on lansia.agama.
+ */
+export const AGAMA = [
+  { value: "islam", label: "Islam" },
+  { value: "kristen", label: "Kristen" },
+  { value: "katolik", label: "Katolik" },
+  { value: "hindu", label: "Hindu" },
+  { value: "buddha", label: "Buddha" },
+  { value: "konghucu", label: "Konghucu" },
+] as const satisfies readonly Option[];
+
 export const TINGKAT_KONDISI = [
   { value: "ringan", label: "Ringan", description: "Mandiri, keluhan ringan." },
   { value: "sedang", label: "Sedang", description: "Perlu pendampingan sebagian." },

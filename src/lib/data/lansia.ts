@@ -132,7 +132,7 @@ export type LansiaRingkasRow = {
 };
 
 const RINGKAS_COLUMNS =
-  "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
+  "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, agama, alamat, " +
   `status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan), ${FOTO_COLUMNS}`;
 
 /** Summary card of Data Tersimpan (PRD 5.6) and what is still missing (Revisi 1 §5.5). */
