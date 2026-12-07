@@ -21,6 +21,21 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(prioritas).toContainText("Rina Kartika");
   });
 
+  // Revisi 1 §4: equal width, one-line labels, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`Telepon and Kunjungi sit side by side at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      const telepon = await page.getByRole("link", { name: /^Telepon kontak darurat/ }).boundingBox();
+      const kunjungi = await page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ }).boundingBox();
+      expect(telepon!.y).toBe(kunjungi!.y);
+      expect(telepon!.width).toBe(kunjungi!.width);
+      for (const box of [telepon!, kunjungi!]) expect(box.height).toBe(56);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+
   test("shows the eight groups in PRD order", async ({ page }) => {
     await page.goto(SITI);
     // allTextContents() does not wait for streamed content
