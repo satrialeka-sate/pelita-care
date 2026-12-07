@@ -11,8 +11,8 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Detail Lansia" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeVisible();
     await expect(page.getByText("PC-RW03-0001 · didata")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
-    await expect(page.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /^Telepon kontak darurat/ })).toHaveAttribute("href", "tel:080022220001");
+    await expect(page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ })).toHaveAttribute(
       "href",
       "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001",
     );
@@ -20,6 +20,21 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(prioritas).toContainText("Tinggal sendiri, terbaring, kondisi berat");
     await expect(prioritas).toContainText("Rina Kartika");
   });
+
+  // Revisi 1 §4: equal width, one-line labels, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`Telepon and Kunjungi sit side by side at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      const telepon = await page.getByRole("link", { name: /^Telepon kontak darurat/ }).boundingBox();
+      const kunjungi = await page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ }).boundingBox();
+      expect(telepon!.y).toBe(kunjungi!.y);
+      expect(telepon!.width).toBe(kunjungi!.width);
+      for (const box of [telepon!, kunjungi!]) expect(box.height).toBe(56);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
 
   test("shows the eight groups in PRD order", async ({ page }) => {
     await page.goto(SITI);

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CalendarPlus, Phone } from "lucide-react";
 import Link from "next/link";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -6,6 +7,9 @@ import { cn } from "@/components/ui/cn";
 import type { LansiaDetail } from "@/lib/data/lansia";
 import { formatTanggal, usiaLabel } from "@/lib/format";
 import { fieldByColumn, optionLabel } from "@/lib/lansia-fields";
+
+const ICON = "size-5 shrink-0";
+const phone = <Phone aria-hidden className={ICON} />;
 
 // Same labels (and legacy-value fallback) as the rest of the app.
 const label = (column: "status" | "jenis_kelamin", value: string | null) =>
@@ -46,18 +50,35 @@ export function ProfileCard({ lansia, hero }: { lansia: LansiaDetail; hero?: Rea
         <Tile value={`${lansia.rt ?? "–"}/${lansia.rw}`} label="RT / RW" />
       </div>
 
-      {kontak1 ? (
-        <a href={`tel:${kontak1.no_hp}`} className={buttonClasses("danger", true)}>
-          Telepon Kontak Darurat
-        </a>
-      ) : (
-        <Button variant="danger" fullWidth disabled>
-          Telepon Kontak Darurat
-        </Button>
-      )}
-      <Link href={`/kunjungan/baru?lansia=${lansia.id}`} className={buttonClasses("primary", true)}>
-        Jadwalkan Kunjungan
-      </Link>
+      {/* Revisi 1 §4: side by side, short labels, textured. */}
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-3">
+          {kontak1 ? (
+            <a
+              href={`tel:${kontak1.no_hp}`}
+              aria-label={`Telepon kontak darurat ${kontak1.nama}`}
+              className={buttonClasses("call")}
+            >
+              {phone}
+              Telepon
+            </a>
+          ) : (
+            <Button variant="call" disabled>
+              {phone}
+              Telepon
+            </Button>
+          )}
+          <Link
+            href={`/kunjungan/baru?lansia=${lansia.id}`}
+            aria-label={`Jadwalkan kunjungan untuk ${lansia.nama_lengkap}`}
+            className={buttonClasses("visit")}
+          >
+            <CalendarPlus aria-hidden className={ICON} />
+            Kunjungi
+          </Link>
+        </div>
+        {!kontak1 && <p className="text-caption text-text-2">Kontak darurat belum diisi</p>}
+      </div>
     </section>
   );
 }
