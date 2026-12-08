@@ -27,7 +27,7 @@ export async function getFotoUrl(
   return data.signedUrl;
 }
 
-/** Photo columns of v_lansia: the newest gallery photo (Revisi 1 §6.3). */
+/** Photo columns of v_lansia: the profile photo, apart from the gallery (#122). */
 export const FOTO_COLUMNS = "foto_path, foto_thumb_path, setuju_difoto";
 type FotoPaths = { foto_path: string | null; foto_thumb_path: string | null; setuju_difoto: boolean | null };
 export type WithFotoUrl<T> = Omit<T, "foto_path" | "foto_thumb_path"> & { foto_url: string | null };
@@ -67,7 +67,7 @@ export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[
 
 /** One photo of the gallery as the browser sees it: no paths. */
 export type GaleriFoto = { id: string; thumbUrl: string | null; tanggal: string; kunjunganTanggal: string | null };
-export type Galeri = { fotos: GaleriFoto[]; heroUrl: string | null };
+export type Galeri = { fotos: GaleriFoto[] };
 
 export const GALERI_MAX = 9;
 const GALERI_FAILED = "Foto tidak dapat dimuat.";
@@ -81,10 +81,10 @@ type GaleriRow = {
 
 /**
  * The lansia's gallery for the detail page (Revisi 1 §6.4): newest nine
- * first, thumbnails plus the newest main photo (the hero) signed together.
+ * first, thumbnails signed together. The profile photo is not part of it (#122).
  */
 export async function getGaleri(db: Db, lansiaId: string): Promise<Galeri> {
-  if (!isUuid(lansiaId)) return { fotos: [], heroUrl: null };
+  if (!isUuid(lansiaId)) return { fotos: [] };
   const { data, error } = await db
     .from("foto_lansia")
     .select("id, path, thumb_path, tanggal_foto, kunjungan:kunjungan_id(tanggal)")
@@ -95,10 +95,8 @@ export async function getGaleri(db: Db, lansiaId: string): Promise<Galeri> {
   failIf(error, GALERI_FAILED);
   const rows = (data ?? []) as GaleriRow[];
   const thumbs = rows.map((r) => r.thumb_path ?? r.path);
-  const hero = rows[0]?.path ?? null;
-  const urls = await signMany(db, [...thumbs, hero]);
+  const urls = await signMany(db, thumbs);
   return {
-    heroUrl: hero ? (urls.get(hero) ?? null) : null,
     fotos: rows.map((r, i) => ({
       id: r.id,
       thumbUrl: urls.get(thumbs[i]) ?? null,
@@ -286,7 +284,77 @@ export async function hapusFoto(
   return { ok: true };
 }
 
-/** PRD 8.10: once consent to be photographed is withdrawn, the whole gallery goes. */
+// ------------------------------------------------------ profile photo
+// Issue #122 (client 8 Dec 2026): the KTP-like profile photo lives on the
+// lansia row, in <id>/profil/, and a gallery upload never changes it.
+
+const profilFolder = (id: string) => `${id}/profil`;
+
+/** Upload URLs for a new profile photo; PRD 8.10: only with consent. */
+export async function mintaUploadFotoProfil(db: Db, id: string): Promise<UploadTarget | Refusal> {
+  if (!isUuid(id)) return NOT_FOUND;
+  const state = await photoState(db, id);
+  if (!state) return NOT_FOUND;
+  if (!state.setuju_difoto) return NO_CONSENT;
+  return mintaUploadUrl(db, profilFolder(id));
+}
+
+/** Only a path mintaUploadFotoProfil could have issued: <uuid>/profil/<uuid>.jpg. */
+const PROFIL_PATH = new RegExp(`^(${UUID_PART})/profil/(${UUID_PART})\\.jpg$`);
+
+/**
+ * Makes an uploaded photo the lansia's profile photo and deletes the old
+ * one's files. The path must be one the server issued for this lansia and
+ * the files must exist [OWASP A01:2021]; the database checks consent again.
+ */
+export async function simpanFotoProfil(
+  db: Db,
+  id: string,
+  path: string,
+  tanggal: string,
+  today: string,
+): Promise<{ ok: true } | Refusal> {
+  if (!isUuid(id)) return NOT_FOUND;
+  const match = PROFIL_PATH.exec(path);
+  if (match?.[1] !== id) return { ok: false, error: "Foto tidak valid." };
+  const date = tanggalFotoSchema(today).safeParse(tanggal);
+  if (!date.success) return { ok: false, error: date.error.issues[0].message };
+
+  const state = await photoState(db, id);
+  if (!state) return NOT_FOUND;
+  if (!state.setuju_difoto) return NO_CONSENT;
+  if (!(await sudahDiunggah(db, profilFolder(id), match[2]))) return { ok: false, error: UPLOAD_FAILED };
+
+  const { data, error } = await db.rpc("ganti_foto_profil", {
+    p_lansia_id: id,
+    p_path: path,
+    p_thumb_path: thumbOf(path),
+    p_tanggal: date.data,
+  });
+  failIf(error, "Foto profil tidak dapat disimpan.");
+  // The same path sent twice replaces itself: keep that file.
+  await hapusFileFoto(db, (data as FotoFiles[]).filter((r) => r.path !== path));
+  return { ok: true };
+}
+
+/** Clears the profile photo; returns its files without deleting them. */
+async function lepasFotoProfil(db: Db, id: string): Promise<FotoFiles[]> {
+  const { data, error } = await db.rpc("hapus_foto_profil", { p_lansia_id: id });
+  failIf(error, "Foto tidak dapat dihapus.");
+  return data as FotoFiles[];
+}
+
+/** Removes the profile photo from the Detail page: row first, then files. */
+export async function hapusFotoProfil(db: Db, id: string): Promise<{ ok: true } | Refusal> {
+  const gone: Refusal = { ok: false, error: "Foto profil tidak ditemukan." };
+  if (!isUuid(id)) return gone;
+  const rows = await lepasFotoProfil(db, id);
+  if (rows.length === 0) return gone;
+  await hapusFileFoto(db, rows);
+  return { ok: true };
+}
+
+/** PRD 8.10: once consent to be photographed is withdrawn, the gallery and the profile photo go. */
 export async function hapusFotoTanpaPersetujuan(
   db: Db,
   id: string,
@@ -299,5 +367,6 @@ export async function hapusFotoTanpaPersetujuan(
     .eq("lansia_id", id)
     .select("path, thumb_path");
   failIf(error, "Foto tidak dapat dihapus.");
-  await hapusFileFoto(db, data as FotoFiles[]);
+  const profil = await lepasFotoProfil(db, id);
+  await hapusFileFoto(db, [...(data as FotoFiles[]), ...profil]);
 }

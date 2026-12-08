@@ -85,7 +85,7 @@ create temp table sneaky as select * from simpan_lansia(
   pg_temp.kontak()
 );
 select is(
-  (select l.kode || '|' || l.rw || '|' || (select count(*) from foto_lansia f where f.lansia_id = l.id) || '|' || (l.id <> '00000000-0000-4000-8000-000000000bad')::text
+  (select l.kode || '|' || l.rw || '|' || (select count(*) from foto_lansia f where f.lansia_id = l.id) || coalesce(l.foto_path, '') || '|' || (l.id <> '00000000-0000-4000-8000-000000000bad')::text
    || '|' || (l.created_at > '2020-01-01')::text
    from lansia l where l.id = (select id from sneaky)),
   'PC-RW03-0002|03|0|true|true',
@@ -94,7 +94,8 @@ select is(
 
 -- ------------------------------------------------------------- update
 update lansia set setuju_difoto = true where id = (select id from saved);
-select tambah_foto_lansia((select id from saved), 'foto/uji.jpg', null, current_date, null);
+create temp table profil_lama as
+  select * from ganti_foto_profil((select id from saved), 'foto/uji.jpg', null, current_date);
 create temp table updated as select * from simpan_lansia(
   (select id from saved),
   pg_temp.profil(jsonb_build_object('nama_lengkap', 'Lansia Diubah', 'butuh_pangan', false, 'ket_pangan', null)),
@@ -110,7 +111,7 @@ select is(
 select is(
   (select foto_path from v_lansia where id = (select id from saved)),
   'foto/uji.jpg',
-  'update keeps the stored photo (photos are uploaded separately)'
+  'update keeps the profile photo (photos are uploaded separately, #122)'
 );
 select results_eq(
   $$ select urutan::int, nama from kontak_darurat where lansia_id = (select id from saved) order by urutan $$,

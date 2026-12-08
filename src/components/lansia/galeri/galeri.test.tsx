@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GaleriFoto } from "@/lib/data/foto";
@@ -30,7 +30,7 @@ const fotos = (count: number) => Array.from({ length: count }, (_, i) => foto(co
 
 function setup({
   list = fotos(2),
-  heroUrl = "https://x/hero",
+  fotoProfil = "https://x/profil" as string | null,
   bolehFoto = true,
   prioritas = "P1" as string | null,
 } = {}) {
@@ -47,7 +47,8 @@ function setup({
       prioritas={prioritas}
       bolehFoto={bolehFoto}
       today={TODAY}
-      galeri={{ fotos: list, heroUrl: list.length ? heroUrl : null }}
+      fotoProfil={fotoProfil}
+      galeri={{ fotos: list }}
       actions={actions}
     >
       <HeroFoto />
@@ -65,45 +66,43 @@ beforeEach(() => {
   vi.mocked(uploadFoto).mockClear();
 });
 
-describe("HeroFoto (Revisi 1 §3.2; KTP-style per client mockup, #118)", () => {
-  it("shows the newest main photo, 150 px wide at 5:4, and opens the viewer on it", async () => {
-    const { user } = setup();
+describe("HeroFoto (KTP-style per client mockup, #118; apart from the gallery, #122)", () => {
+  it("shows the profile photo, 150 px wide at 5:4", () => {
+    setup();
     const img = screen.getByRole("img", { name: "Foto Siti Aminah" });
-    expect(img).toHaveAttribute("src", "https://x/hero");
+    expect(img).toHaveAttribute("src", "https://x/profil");
     expect(img).toHaveClass("aspect-[5/4]", "w-full", "rounded-2xl", "object-cover");
     expect(screen.getByTestId("hero-foto")).toHaveClass("w-[150px]", "shrink-0");
     // The mockup shows the photo alone, without a date label on it.
     expect(screen.queryByText("Foto 2 Nov 2026")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Buka foto Siti Aminah" }));
-    expect(viewer()).toHaveAccessibleName("Foto 1 / 2");
   });
 
-  it("shows the new main photo after a refresh brings a newer photo", () => {
-    const props = (list: GaleriFoto[], heroUrl: string) => ({
+  // Client 8 Dec 2026: a gallery photo never becomes the profile photo.
+  it("keeps the profile photo when the gallery gets a newer photo", () => {
+    const props = (list: GaleriFoto[]) => ({
       lansiaId: LANSIA,
       nama: "Siti Aminah",
       prioritas: "P1",
       bolehFoto: true,
       today: TODAY,
-      galeri: { fotos: list, heroUrl },
+      fotoProfil: "https://x/profil",
+      galeri: { fotos: list },
       actions: { minta: vi.fn(), simpan: vi.fn(), hapus: vi.fn(), utama: vi.fn(async () => null) },
     });
-    const { rerender } = render(<GaleriProvider {...props([foto(1)], "https://x/hero1")}><HeroFoto /></GaleriProvider>);
-    rerender(<GaleriProvider {...props([foto(2), foto(1)], "https://x/hero2")}><HeroFoto /></GaleriProvider>);
-    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/hero2");
+    const { rerender } = render(<GaleriProvider {...props([foto(1)])}><HeroFoto /></GaleriProvider>);
+    rerender(<GaleriProvider {...props([foto(2), foto(1)])}><HeroFoto /></GaleriProvider>);
+    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/profil");
   });
 
-  it("falls back to the thumbnail, or no image at all, when a URL is missing", () => {
-    setup({ list: [foto(2), { ...foto(1), thumbUrl: null }], heroUrl: null as unknown as string });
-    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/2t");
-    expect(within(card()).getAllByRole("button", { name: /^Buka foto/ })[1].querySelector("img")).not.toHaveAttribute("src");
-    cleanup();
-    setup({ list: [{ ...foto(1), thumbUrl: null }], heroUrl: null as unknown as string });
-    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).not.toHaveAttribute("src");
+  it("shows initials, not a gallery photo, when there is no profile photo", () => {
+    setup({ list: fotos(2), fotoProfil: null });
+    const hero = screen.getByTestId("hero-foto");
+    expect(within(hero).queryByRole("img")).not.toBeInTheDocument();
+    expect(hero).toHaveTextContent("Belum ada foto");
   });
 
   it("shows initials in the same 5:4 box when there is no photo yet; adding is in the Foto card", () => {
-    setup({ list: [], prioritas: null });
+    setup({ list: [], prioritas: null, fotoProfil: null });
     const hero = screen.getByTestId("hero-foto");
     expect(hero).toHaveClass("w-[150px]", "shrink-0", "aspect-[5/4]");
     expect(within(hero).getByText("SA")).toHaveClass("bg-input");
@@ -113,7 +112,7 @@ describe("HeroFoto (Revisi 1 §3.2; KTP-style per client mockup, #118)", () => {
   });
 
   it("says there is no consent and offers no button without it", () => {
-    setup({ list: [], bolehFoto: false });
+    setup({ list: [], bolehFoto: false, fotoProfil: null });
     const hero = screen.getByTestId("hero-foto");
     expect(hero).toHaveTextContent("Belum ada izin foto");
     expect(within(hero).queryByRole("button")).not.toBeInTheDocument();
@@ -121,6 +120,13 @@ describe("HeroFoto (Revisi 1 §3.2; KTP-style per client mockup, #118)", () => {
 });
 
 describe("GaleriCard (Revisi 1 §6.4)", () => {
+  it("shows a tile without an image source when its thumbnail cannot be signed", () => {
+    setup({ list: [foto(2), { ...foto(1), thumbUrl: null }] });
+    const tiles = within(card()).getAllByRole("button", { name: /^Buka foto/ });
+    expect(tiles[0].querySelector("img")).toHaveAttribute("src", "https://x/2t");
+    expect(tiles[1].querySelector("img")).not.toHaveAttribute("src");
+  });
+
   it("counts the photos and lists thumbnails newest first, marking visit photos", () => {
     setup({ list: [foto(3, "2026-11-12"), foto(2), foto(1)] });
     expect(card()).toHaveTextContent("3/9");
@@ -150,7 +156,7 @@ describe("GaleriCard (Revisi 1 §6.4)", () => {
   });
 
   it("shows no add button without consent", () => {
-    setup({ list: [], bolehFoto: false });
+    setup({ list: [], bolehFoto: false, fotoProfil: null });
     expect(card()).toHaveTextContent("Belum ada izin foto");
     expect(within(card()).queryByRole("button")).not.toBeInTheDocument();
   });
@@ -228,15 +234,7 @@ describe("photo viewer (Revisi 1 §6.4)", () => {
       "src",
       "https://x/utama/2",
     );
-    // Photo 3 is the newest: its main photo came with the page (hero).
-    expect(vi.mocked(actions.utama).mock.calls.map(([id]) => id.slice(-1)).sort()).toEqual(["1", "2"]);
-  });
-
-  it("uses the hero URL for the newest photo instead of asking again", async () => {
-    const { user, actions } = setup();
-    await open(user, /2 Nov 2026/);
-    expect(within(viewer()).getByRole("img")).toHaveAttribute("src", "https://x/hero");
-    await waitFor(() => expect(actions.utama).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(actions.utama).mock.calls.map(([id]) => id.slice(-1)).sort()).toEqual(["1", "2", "3"]);
   });
 
   it("moves with the arrows and by swiping, stopping at both ends", async () => {
@@ -320,7 +318,9 @@ describe("photo viewer (Revisi 1 §6.4)", () => {
     await user.click(screen.getByRole("button", { name: "Hapus" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hapus" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByTestId("hero-foto")).toHaveTextContent("Belum ada foto");
+    // #122: emptying the gallery leaves the profile photo alone.
+    expect(within(screen.getByTestId("hero-foto")).getByRole("img")).toHaveAttribute("src", "https://x/profil");
+    expect(card()).toHaveTextContent("Belum ada foto");
     back.mockRestore();
   });
 

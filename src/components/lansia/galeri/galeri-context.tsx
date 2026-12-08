@@ -18,6 +18,8 @@ export type GaleriContext = {
   prioritas: string | null;
   bolehFoto: boolean;
   today: string;
+  /** Signed URL of the profile photo (#122), apart from the gallery. */
+  fotoProfil: string | null;
   actions: GaleriActions;
   fotos: GaleriFoto[];
   /** Signed main-photo URLs by photo id, filled in as the viewer needs them. */

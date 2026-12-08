@@ -210,22 +210,29 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(page.getByRole("checkbox", { name: "Setuju difoto" })).toBeChecked();
     await page.getByRole("button", { name: "Simpan Data" }).click();
 
+    // #122: the form photo is the profile photo, not a gallery photo.
     await openProfile(page);
     await expect(page).toHaveURL(detailUrl);
-    const foto = page.getByRole("img", { name: `Foto ${NAMA}` });
+    const hero = page.getByTestId("hero-foto");
+    const foto = hero.getByRole("img", { name: `Foto ${NAMA}` });
     await expect(foto).toBeVisible();
     // The private file really loads through its signed URL.
     await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
+    const galeri = page.getByRole("region", { name: "Foto" });
+    await expect(galeri).toContainText("0/9");
 
-    // Revisi 1 §3.1: the list card shows the thumbnail, square, instead of initials.
+    // Revisi 1 §3.1: the list card shows the profile thumbnail, square, instead of initials.
     await page.goto(`/database/lansia?cari=${encodeURIComponent(NAMA)}`);
     const thumb = page.getByRole("link", { name: new RegExp(NAMA) }).locator("img");
     await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
     await expect(thumb).toHaveClass(/rounded-xl/);
     await page.goto(detailUrl);
-    const hero = page.getByTestId("hero-foto");
-    const galeri = page.getByRole("region", { name: "Foto" });
+
+    // A gallery photo leaves the profile photo alone (client, 8 Dec 2026).
+    await galeri.getByRole("button", { name: "Tambah Foto" }).click();
+    await page.getByLabel("Pilih dari Galeri").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG_1X1 });
     await expect(galeri).toContainText("1/9");
+    await expect(foto).toBeVisible();
 
     // Revisi 1 §6.4: the full-screen viewer; Escape closes it without leaving the page.
     await galeri.getByRole("button", { name: /^Buka foto/ }).click();
@@ -235,18 +242,13 @@ test.describe("Form tambah / ubah lansia (PRD 5.5)", () => {
     await expect(viewer).toBeHidden();
     await expect(page).toHaveURL(detailUrl);
 
-    // Manual delete with confirmation removes the photo (row and files).
+    // Manual delete with confirmation removes the gallery photo, not the profile photo.
     await galeri.getByRole("button", { name: /^Buka foto/ }).click();
     await viewer.getByRole("button", { name: "Hapus" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Hapus" }).click();
     await expect(viewer).toBeHidden();
-    await expect(hero).toContainText("Belum ada foto");
-
-    // Add a photo from the gallery card.
-    await galeri.getByRole("button", { name: "Tambah Foto" }).click();
-    await page.getByLabel("Pilih dari Galeri").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG_1X1 });
-    await expect(hero.getByRole("img", { name: `Foto ${NAMA}` })).toBeVisible();
-    await expect(galeri).toContainText("1/9");
+    await expect(galeri).toContainText("0/9");
+    await expect(foto).toBeVisible();
 
     await page.getByRole("link", { name: "Perbarui Data" }).click();
     for (let i = 0; i < 7; i++) await lanjut(page);

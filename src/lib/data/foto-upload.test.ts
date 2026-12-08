@@ -261,17 +261,23 @@ describe("hapusFoto (manual delete from the viewer, Revisi 1 §6.1 no. 8)", () =
 });
 
 describe("hapusFotoTanpaPersetujuan (PRD 8.10: consent withdrawn -> photos removed)", () => {
-  it("deletes the whole gallery and its files when consent is gone", async () => {
+  it("deletes the whole gallery, the profile photo and their files when consent is gone", async () => {
+    const PROFIL = `${ID}/profil/p.jpg`;
     const { db, bucket, queries, callsOf } = withStorage([
       { data: { setuju_difoto: false } },
       removed([OLD_PATH, OLD_THUMB], [NEW_PATH, null]),
+      removed([PROFIL, null]),
     ]);
     await hapusFotoTanpaPersetujuan(db, ID);
     expect(queries[1].table).toBe("foto_lansia");
     expect(callsOf(1, "delete")).toHaveLength(1);
     expect(callsOf(1, "eq")).toEqual([["lansia_id", ID]]);
     expect(callsOf(1, "select")).toEqual([["path, thumb_path"]]);
-    expect(bucket.remove).toHaveBeenCalledWith([OLD_PATH, OLD_THUMB, NEW_PATH]);
+    // Issue #122: the profile photo is not in the gallery, so it goes on its own.
+    expect(queries[2].table).toBe("rpc:hapus_foto_profil");
+    expect(callsOf(2, "args")).toEqual([[{ p_lansia_id: ID }]]);
+    expect(bucket.remove).toHaveBeenCalledTimes(1);
+    expect(bucket.remove).toHaveBeenCalledWith([OLD_PATH, OLD_THUMB, NEW_PATH, PROFIL]);
   });
 
   it.each([
@@ -291,6 +297,12 @@ describe("hapusFotoTanpaPersetujuan (PRD 8.10: consent withdrawn -> photos remov
     await expect(
       hapusFotoTanpaPersetujuan(
         withStorage([{ data: { setuju_difoto: false } }, { error: { code: "x", message: "y" } }]).db,
+        ID,
+      ),
+    ).rejects.toThrow("Foto tidak dapat dihapus.");
+    await expect(
+      hapusFotoTanpaPersetujuan(
+        withStorage([{ data: { setuju_difoto: false } }, removed(), { error: { code: "x", message: "y" } }]).db,
         ID,
       ),
     ).rejects.toThrow("Foto tidak dapat dihapus.");

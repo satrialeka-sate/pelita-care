@@ -1,6 +1,14 @@
 "use server";
 
-import { getFotoUtama, hapusFoto, mintaUploadFoto, simpanFoto } from "@/lib/data/foto";
+import {
+  getFotoUtama,
+  hapusFoto,
+  hapusFotoProfil,
+  mintaUploadFoto,
+  mintaUploadFotoProfil,
+  simpanFoto,
+  simpanFotoProfil,
+} from "@/lib/data/foto";
 import { simpanLansia, type SimpanResult } from "@/lib/data/simpan-lansia";
 import { todayJakarta } from "@/lib/format";
 import { getDb } from "@/lib/supabase/server";
@@ -34,4 +42,19 @@ export async function hapusFotoAction(fotoId: string) {
 /** Signed URL of a gallery photo's main file, for the photo viewer (Revisi 1 §6.4). */
 export async function fotoUtamaAction(fotoId: string) {
   return getFotoUtama(getDb(), String(fotoId));
+}
+
+/** One-time signed upload URL for the lansia's profile photo (#122). */
+export async function mintaUploadFotoProfilAction(id: string) {
+  return mintaUploadFotoProfil(getDb(), String(id));
+}
+
+/** Makes a photo uploaded through mintaUploadFotoProfilAction the profile photo. */
+export async function simpanFotoProfilAction(id: string, path: string, tanggal: string) {
+  return simpanFotoProfil(getDb(), String(id), String(path), String(tanggal), todayJakarta());
+}
+
+/** Removes the profile photo and its files (#122). */
+export async function hapusFotoProfilAction(id: string) {
+  return hapusFotoProfil(getDb(), String(id));
 }

@@ -28,10 +28,10 @@ const row = (n: number, over: object = {}) => ({
   ...over,
 });
 
-describe("getGaleri (Revisi 1 §6.4: newest 9, thumbnails and the hero photo in one call)", () => {
+describe("getGaleri (Revisi 1 §6.4: newest 9, thumbnails in one call; no profile photo, #122)", () => {
   it("reads the newest nine photos of the lansia, newest first", async () => {
     const { db, queries, callsOf } = withStorage([{ data: [] }]);
-    await expect(getGaleri(db, LANSIA)).resolves.toEqual({ fotos: [], heroUrl: null });
+    await expect(getGaleri(db, LANSIA)).resolves.toEqual({ fotos: [] });
     expect(queries[0].table).toBe("foto_lansia");
     expect(callsOf(0, "select")).toEqual([["id, path, thumb_path, tanggal_foto, kunjungan:kunjungan_id(tanggal)"]]);
     expect(callsOf(0, "eq")).toEqual([["lansia_id", LANSIA]]);
@@ -42,17 +42,15 @@ describe("getGaleri (Revisi 1 §6.4: newest 9, thumbnails and the hero photo in 
     expect(callsOf(0, "limit")).toEqual([[9]]);
   });
 
-  it("signs every thumbnail and the newest main photo together, never sending paths", async () => {
+  it("signs every thumbnail together, never sending paths", async () => {
     const { db, bucket } = withStorage(
       [{ data: [row(2, { kunjungan: { tanggal: "2026-11-12" } }), row(1, { thumb_path: null })] }],
       {
         [`${LANSIA}/2_t.jpg`]: "https://x/2t",
-        [`${LANSIA}/2.jpg`]: "https://x/2",
         [`${LANSIA}/1.jpg`]: "https://x/1",
       },
     );
     await expect(getGaleri(db, LANSIA)).resolves.toEqual({
-      heroUrl: "https://x/2",
       fotos: [
         { id: row(2).id, thumbUrl: "https://x/2t", tanggal: "2026-11-02", kunjunganTanggal: "2026-11-12" },
         // Photos from before thumbnails show their main photo.
@@ -60,7 +58,7 @@ describe("getGaleri (Revisi 1 §6.4: newest 9, thumbnails and the hero photo in 
       ],
     });
     expect(bucket.createSignedUrls).toHaveBeenCalledExactlyOnceWith(
-      [`${LANSIA}/2_t.jpg`, `${LANSIA}/1.jpg`, `${LANSIA}/2.jpg`],
+      [`${LANSIA}/2_t.jpg`, `${LANSIA}/1.jpg`],
       600,
     );
   });
@@ -68,16 +66,15 @@ describe("getGaleri (Revisi 1 §6.4: newest 9, thumbnails and the hero photo in 
   it("keeps a photo whose file cannot be signed, without a URL", async () => {
     const { db } = withStorage([{ data: [row(1)] }]);
     await expect(getGaleri(db, LANSIA)).resolves.toEqual({
-      heroUrl: null,
       fotos: [{ id: row(1).id, thumbUrl: null, tanggal: "2026-11-01", kunjunganTanggal: null }],
     });
   });
 
   it("returns an empty gallery for a bad id and throws a generic error on failure", async () => {
     const bad = withStorage([]);
-    await expect(getGaleri(bad.db, "x")).resolves.toEqual({ fotos: [], heroUrl: null });
+    await expect(getGaleri(bad.db, "x")).resolves.toEqual({ fotos: [] });
     expect(bad.queries).toHaveLength(0);
-    await expect(getGaleri(withStorage([{ data: null }]).db, LANSIA)).resolves.toEqual({ fotos: [], heroUrl: null });
+    await expect(getGaleri(withStorage([{ data: null }]).db, LANSIA)).resolves.toEqual({ fotos: [] });
     await expect(getGaleri(withStorage([{ error: { message: "x" } }]).db, LANSIA)).rejects.toBeInstanceOf(DataError);
   });
 });

@@ -20,6 +20,8 @@ type GaleriProviderProps = {
   /** setuju_difoto (PRD 8.10): no consent, no photo from anywhere. */
   bolehFoto: boolean;
   today: string;
+  /** Signed URL of the profile photo (#122), apart from the gallery. */
+  fotoProfil: string | null;
   galeri: Galeri;
   actions: GaleriActions;
   children: ReactNode;
@@ -27,18 +29,13 @@ type GaleriProviderProps = {
 
 /**
  * State shared by the detail hero and the Foto card (Revisi 1 §3.2, §6.4):
- * the photos, the open viewer and the add flow.
+ * the profile photo, the gallery photos, the open viewer and the add flow.
  */
 export function GaleriProvider({ galeri, actions, children, ...lansia }: GaleriProviderProps) {
   const router = useRouter();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const fotos = useMemo(() => galeri.fotos.filter((f) => !hidden.has(f.id)), [galeri.fotos, hidden]);
-  const [loaded, setUtama] = useState<ReadonlyMap<string, string>>(new Map());
-  // The hero's main photo comes with every server render, also after a refresh.
-  const utama = useMemo(() => {
-    const hero = galeri.fotos[0];
-    return hero && galeri.heroUrl ? new Map(loaded).set(hero.id, galeri.heroUrl) : loaded;
-  }, [galeri.fotos, galeri.heroUrl, loaded]);
+  const [utama, setUtama] = useState<ReadonlyMap<string, string>>(new Map());
   const requested = useRef(new Set<string>());
   const [index, setIndex] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -103,31 +100,18 @@ export type { GaleriActions };
 const KOTAK = "w-[150px] shrink-0";
 
 /**
- * Profile photo left of the name, "like a KTP photo" (#118, client mockup):
- * the newest gallery photo, tap to open the viewer. Adding photos is in the
- * Foto card.
+ * Profile photo left of the name, "like a KTP photo" (#118, client mockup).
+ * It is the lansia's own profile photo, never a gallery photo (#122).
  */
 export function HeroFoto() {
-  const { fotos, utama, nama, prioritas, bolehFoto, buka } = useGaleri();
-  const terbaru = fotos[0];
+  const { fotoProfil, nama, prioritas, bolehFoto } = useGaleri();
 
-  if (terbaru) {
-    const src = utama.get(terbaru.id) ?? terbaru.thumbUrl;
+  if (fotoProfil) {
     return (
-      <div data-testid="hero-foto" className={cn(KOTAK, "relative")}>
+      <div data-testid="hero-foto" className={KOTAK}>
         {/* Signed, short-lived Storage URL: nothing for the image optimizer to cache. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src ?? undefined}
-          alt={`Foto ${nama}`}
-          className="aspect-[5/4] w-full rounded-2xl bg-input object-cover"
-        />
-        <button
-          type="button"
-          aria-label={`Buka foto ${nama}`}
-          onClick={() => buka(0)}
-          className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        />
+        <img src={fotoProfil} alt={`Foto ${nama}`} className="aspect-[5/4] w-full rounded-2xl bg-input object-cover" />
       </div>
     );
   }

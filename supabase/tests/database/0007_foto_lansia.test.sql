@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(29);
 
 -- ------------------------------------------------------------- schema
 select has_table('public', 'foto_lansia', 'foto_lansia exists');
@@ -15,12 +15,10 @@ select ok(
   not has_table_privilege('authenticated', 'public.foto_lansia', 'select'),
   'authenticated cannot read foto_lansia yet (no RBAC) [OWASP A01]'
 );
-select hasnt_column('public', 'lansia', 'foto_path', 'lansia.foto_path moved to foto_lansia');
-select hasnt_column('public', 'lansia', 'tanggal_foto', 'lansia.tanggal_foto moved to foto_lansia');
 select hasnt_column('public', 'kunjungan', 'foto_path', 'kunjungan.foto_path moved to foto_lansia');
-select has_column('public', 'v_lansia', 'foto_path', 'v_lansia exposes the newest photo');
-select has_column('public', 'v_lansia', 'foto_thumb_path', 'v_lansia exposes the newest thumbnail');
-select has_column('public', 'v_lansia', 'tanggal_foto', 'v_lansia exposes the newest photo date');
+select has_column('public', 'v_lansia', 'foto_path', 'v_lansia exposes the profile photo (#122)');
+select has_column('public', 'v_lansia', 'foto_thumb_path', 'v_lansia exposes the profile thumbnail');
+select has_column('public', 'v_lansia', 'tanggal_foto', 'v_lansia exposes the profile photo date');
 
 -- ------------------------------------------------------------- access
 select ok(
@@ -75,10 +73,9 @@ select is(
   (select count(*)::int from foto_lansia where path = 'b1/1.jpg'), 0, 'the oldest upload is gone'
 );
 select is(
-  (select foto_path || '|' || foto_thumb_path || '|' || tanggal_foto from v_lansia
-   where id = 'b0000000-0000-4000-8000-000000000001'),
-  'b1/10.jpg|b1/10-t.jpg|' || current_date,
-  'v_lansia shows the newest upload as the profile photo'
+  (select foto_path from v_lansia where id = 'b0000000-0000-4000-8000-000000000001'),
+  null,
+  'gallery uploads never become the profile photo (#122)'
 );
 select is(
   (select count(*)::int from foto_lansia where lansia_id = 'b0000000-0000-4000-8000-000000000002'), 1,
