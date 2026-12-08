@@ -67,7 +67,7 @@ export async function withFotoUrl<T extends Partial<FotoPaths>>(db: Db, rows: T[
 
 /** One photo of the gallery as the browser sees it: no paths. */
 export type GaleriFoto = { id: string; thumbUrl: string | null; tanggal: string; kunjunganTanggal: string | null };
-export type Galeri = { fotos: GaleriFoto[]; heroUrl: string | null };
+export type Galeri = { fotos: GaleriFoto[] };
 
 export const GALERI_MAX = 9;
 const GALERI_FAILED = "Foto tidak dapat dimuat.";
@@ -81,10 +81,10 @@ type GaleriRow = {
 
 /**
  * The lansia's gallery for the detail page (Revisi 1 §6.4): newest nine
- * first, thumbnails plus the newest main photo (the hero) signed together.
+ * first, thumbnails signed together. The profile photo is not part of it (#122).
  */
 export async function getGaleri(db: Db, lansiaId: string): Promise<Galeri> {
-  if (!isUuid(lansiaId)) return { fotos: [], heroUrl: null };
+  if (!isUuid(lansiaId)) return { fotos: [] };
   const { data, error } = await db
     .from("foto_lansia")
     .select("id, path, thumb_path, tanggal_foto, kunjungan:kunjungan_id(tanggal)")
@@ -95,10 +95,8 @@ export async function getGaleri(db: Db, lansiaId: string): Promise<Galeri> {
   failIf(error, GALERI_FAILED);
   const rows = (data ?? []) as GaleriRow[];
   const thumbs = rows.map((r) => r.thumb_path ?? r.path);
-  const hero = rows[0]?.path ?? null;
-  const urls = await signMany(db, [...thumbs, hero]);
+  const urls = await signMany(db, thumbs);
   return {
-    heroUrl: hero ? (urls.get(hero) ?? null) : null,
     fotos: rows.map((r, i) => ({
       id: r.id,
       thumbUrl: urls.get(thumbs[i]) ?? null,

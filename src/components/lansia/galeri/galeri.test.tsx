@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GaleriFoto } from "@/lib/data/foto";
@@ -120,6 +120,13 @@ describe("HeroFoto (KTP-style per client mockup, #118; apart from the gallery, #
 });
 
 describe("GaleriCard (Revisi 1 §6.4)", () => {
+  it("shows a tile without an image source when its thumbnail cannot be signed", () => {
+    setup({ list: [foto(2), { ...foto(1), thumbUrl: null }] });
+    const tiles = within(card()).getAllByRole("button", { name: /^Buka foto/ });
+    expect(tiles[0].querySelector("img")).toHaveAttribute("src", "https://x/2t");
+    expect(tiles[1].querySelector("img")).not.toHaveAttribute("src");
+  });
+
   it("counts the photos and lists thumbnails newest first, marking visit photos", () => {
     setup({ list: [foto(3, "2026-11-12"), foto(2), foto(1)] });
     expect(card()).toHaveTextContent("3/9");
@@ -311,7 +318,9 @@ describe("photo viewer (Revisi 1 §6.4)", () => {
     await user.click(screen.getByRole("button", { name: "Hapus" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hapus" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByTestId("hero-foto")).toHaveTextContent("Belum ada foto");
+    // #122: emptying the gallery leaves the profile photo alone.
+    expect(within(screen.getByTestId("hero-foto")).getByRole("img")).toHaveAttribute("src", "https://x/profil");
+    expect(card()).toHaveTextContent("Belum ada foto");
     back.mockRestore();
   });
 

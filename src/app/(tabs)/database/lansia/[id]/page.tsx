@@ -16,7 +16,7 @@ import {
   mintaUploadFotoAction,
   simpanFotoAction,
 } from "@/app/(form)/database/lansia/actions";
-import { getGaleri } from "@/lib/data/foto";
+import { getFotoUrl, getGaleri } from "@/lib/data/foto";
 import { getLansiaDetail } from "@/lib/data/lansia";
 import { formatTanggal, todayJakarta } from "@/lib/format";
 import { buildDetailSections } from "@/lib/lansia-detail";
@@ -44,7 +44,9 @@ async function DetailContent({ params }: { params: PageProps<"/database/lansia/[
   const db = getDb();
   const lansia = await getLansiaDetail(db, id);
   if (!lansia) notFound();
-  const galeri = lansia.setuju_difoto ? await getGaleri(db, lansia.id) : { fotos: [], heroUrl: null };
+  // PRD 8.10: no consent, no photo. The profile photo is apart from the gallery (#122).
+  const galeri = lansia.setuju_difoto ? await getGaleri(db, lansia.id) : { fotos: [] };
+  const fotoProfil = lansia.setuju_difoto ? await getFotoUrl(db, lansia.foto_path) : null;
 
   return (
     <GaleriProvider
@@ -53,6 +55,7 @@ async function DetailContent({ params }: { params: PageProps<"/database/lansia/[
       prioritas={lansia.prioritas}
       bolehFoto={lansia.setuju_difoto}
       today={todayJakarta()}
+      fotoProfil={fotoProfil}
       galeri={galeri}
       actions={{
         minta: mintaUploadFotoAction,

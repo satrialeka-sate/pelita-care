@@ -10,7 +10,7 @@ import { todayJakarta } from "@/lib/format";
 import { draftFromDetail } from "@/lib/lansia-draft";
 import { parseLangkah } from "@/lib/lansia-schema";
 import { getDb } from "@/lib/supabase/server";
-import { mintaUploadFotoAction, simpanFotoAction, simpanLansiaAction } from "../../actions";
+import { mintaUploadFotoProfilAction, simpanFotoProfilAction, simpanLansiaAction } from "../../actions";
 import { FormSkeleton } from "../../form-skeleton";
 
 // Generic title: a person's name in the tab title would end up in history.
@@ -54,7 +54,7 @@ async function UbahForm({ params, searchParams }: Pick<Props, "params" | "search
       relawan={options}
       cancelHref={`/database/lansia/${lansia.id}`}
       action={simpanLansiaAction}
-      fotoActions={{ minta: mintaUploadFotoAction, simpan: simpanFotoAction }}
+      fotoActions={{ minta: mintaUploadFotoProfilAction, simpan: simpanFotoProfilAction }}
       adaFoto={Boolean(lansia.foto_path)}
       initialStep={parseLangkah(langkah)}
     />
