@@ -7,6 +7,9 @@ set search_path = public, extensions;
 
 select plan(20);
 
+update lansia set setuju_difoto = true where id = 'b0000000-0000-4000-8000-000000000001';
+update lansia set setuju_difoto = false where id = 'b0000000-0000-4000-8000-000000000003';
+
 -- ------------------------------------------------------------- schema
 select has_column('public', 'lansia', 'foto_path', 'lansia.foto_path holds the profile photo');
 select has_column('public', 'lansia', 'foto_thumb_path', 'lansia.foto_thumb_path holds its thumbnail');

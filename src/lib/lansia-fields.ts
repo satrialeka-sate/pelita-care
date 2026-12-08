@@ -98,7 +98,8 @@ export const LANSIA_FIELDS: readonly LansiaField[] = FIELDS;
 // in the form, the detail page or the export.
 type Source = (typeof FIELDS)[number]["source"];
 type CoveredColumn = Extract<Source, { kind: "column" }>["column"] | Extract<Source, { kind: "need" }>["flag" | "note"];
-// data_lengkap and foto_thumb_path are derived by v_lansia (Revisi 1 §5.2, §6.3).
+// data_lengkap is derived by v_lansia (Revisi 1 §5.2); foto_thumb_path is the
+// profile photo's thumbnail (#122).
 type Bookkeeping = "id" | "created_at" | "updated_at" | "data_lengkap" | "foto_thumb_path";
 type Uncovered = Exclude<LansiaColumn, CoveredColumn | Bookkeeping>;
 type AssertNone<T extends never> = T;
