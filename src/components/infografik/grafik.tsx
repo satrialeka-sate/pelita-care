@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 import type { Bagian, KunciPrioritas, SebaranRtChart } from "@/lib/infografik";
@@ -33,15 +34,47 @@ const teksBagian = (b: Bagian) => `${b.label}: ${b.jumlah} lansia (${b.persen}%)
 /** "P1 Sangat Tinggi 3, P2 Tinggi 0": the chart in words, for screen readers. */
 const ringkas = (bagian: Bagian[]) => bagian.map((b) => `${b.label} ${b.jumlah}`).join(", ");
 
-/** Shows the chart, or the same numbers as a table (dataviz: the accessible twin). */
+// #135: the card flips like a real card. The first half turns it edge-on, the
+// content swaps there (so its new height never shows), the second half turns
+// it back to face the reader.
+const PERSPEKTIF = "perspective(1200px)";
+const KELUAR: Keyframe[] = [
+  { transform: `${PERSPEKTIF} rotateY(0deg)` },
+  { transform: `${PERSPEKTIF} rotateY(90deg) scale(0.96)` },
+];
+const MASUK: Keyframe[] = [
+  { transform: `${PERSPEKTIF} rotateY(-90deg) scale(0.96)` },
+  { transform: `${PERSPEKTIF} rotateY(0deg)` },
+];
+
+/** Shows the chart, or the same numbers as a table (dataviz: the accessible twin). Lives inside a Kartu. */
 export function GrafikAtauTabel({ tabel, children }: { tabel: ReactNode; children: ReactNode }) {
   const [lihatTabel, setLihatTabel] = useState(false);
+  const [berbalik, setBerbalik] = useState(false);
+  const tombol = useRef<HTMLButtonElement>(null);
+  const tukar = () => setLihatTabel((t) => !t);
+
+  async function balik() {
+    if (berbalik) return;
+    const kartu = tombol.current!.closest("section")!;
+    const diam =
+      typeof kartu.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (diam) return tukar();
+    setBerbalik(true);
+    await kartu.animate(KELUAR, { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)" }).finished;
+    flushSync(tukar);
+    await kartu.animate(MASUK, { duration: 320, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).finished;
+    setBerbalik(false);
+  }
+
   return (
     <>
       {lihatTabel ? tabel : children}
       <button
+        ref={tombol}
         type="button"
-        onClick={() => setLihatTabel((t) => !t)}
+        onClick={balik}
+        aria-disabled={berbalik || undefined}
         className="-ml-2 min-h-11 self-start rounded-xl px-2 text-body-s font-bold text-primary focus-visible:outline-2 focus-visible:outline-primary"
       >
         {lihatTabel ? "Lihat grafik" : "Lihat tabel"}
