@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildBarisRt,
   buildJenisKelamin,
@@ -235,5 +235,74 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
   it("never uses text below 14 px", () => {
     const { container } = render(<InfografikLansia {...props()} />);
     expect(container.innerHTML).not.toMatch(/text-caption|text-xs|text-\[1[0-3]px\]|font-size="1[0-3]"/);
+  });
+});
+
+describe("flipping a card between chart and table (#135)", () => {
+  type Putaran = { keyframes: Keyframe[]; opsi: KeyframeAnimationOptions; selesai: () => void };
+  let putaran: Putaran[] = [];
+
+  /** jsdom has no Web Animations: stand one in that finishes when the test says so. */
+  function pasangAnimasi({ kurangiGerak = false } = {}) {
+    putaran = [];
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: kurangiGerak && q === "(prefers-reduced-motion: reduce)" }));
+    Element.prototype.animate = vi.fn(function (this: Element, keyframes: Keyframe[], opsi: KeyframeAnimationOptions) {
+      let selesai!: () => void;
+      const finished = new Promise<void>((r) => (selesai = r));
+      putaran.push({ keyframes, opsi, selesai });
+      return { finished } as unknown as Animation;
+    }) as unknown as Element["animate"];
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (Element.prototype as Partial<Element>).animate;
+  });
+
+  const kartuPrioritas = () => screen.getByRole("region", { name: "Seberapa mendesak keadaan mereka?" });
+
+  it("turns the card edge-on, swaps chart for table, then turns it back to face the reader", async () => {
+    pasangAnimasi();
+    render(<InfografikLansia {...props()} />);
+    const tombol = within(kartuPrioritas()).getByRole("button", { name: "Lihat tabel" });
+    await userEvent.click(tombol);
+
+    // First half: the card turns away; the chart still shows.
+    expect(putaran).toHaveLength(1);
+    expect(Element.prototype.animate).toHaveBeenLastCalledWith(expect.any(Array), expect.any(Object));
+    expect(vi.mocked(Element.prototype.animate).mock.contexts[0]).toBe(kartuPrioritas());
+    expect(putaran[0].keyframes.at(-1)!.transform).toMatch(/rotateY\(90deg\)/);
+    expect(putaran[0].opsi.duration).toBeGreaterThanOrEqual(150);
+    expect(within(kartuPrioritas()).getByRole("img")).toBeInTheDocument();
+
+    // Tapping again mid-turn does nothing.
+    await userEvent.click(tombol);
+    expect(putaran).toHaveLength(1);
+
+    // Edge-on: the table takes the chart's place, the second half turns it back.
+    await act(async () => putaran[0].selesai());
+    expect(within(kartuPrioritas()).getByRole("table", { name: "Prioritas lansia" })).toBeInTheDocument();
+    expect(putaran).toHaveLength(2);
+    expect(putaran[1].keyframes[0].transform).toMatch(/rotateY\(-90deg\)/);
+    expect(putaran[1].keyframes.at(-1)!.transform).toMatch(/rotateY\(0deg\)/);
+    expect(tombol).toHaveFocus();
+    expect(tombol).toHaveTextContent("Lihat grafik");
+    expect(tombol).toHaveAttribute("aria-disabled", "true");
+
+    await act(async () => putaran[1].selesai());
+    expect(tombol).not.toHaveAttribute("aria-disabled");
+
+    // And back to the chart the same way.
+    await userEvent.click(tombol);
+    await act(async () => putaran[2].selesai());
+    expect(within(kartuPrioritas()).getByRole("img")).toBeInTheDocument();
+    expect(putaran).toHaveLength(4);
+  });
+
+  it("swaps at once without turning when the reader asks for less motion", async () => {
+    pasangAnimasi({ kurangiGerak: true });
+    render(<InfografikLansia {...props()} />);
+    await userEvent.click(within(kartuPrioritas()).getByRole("button", { name: "Lihat tabel" }));
+    expect(putaran).toHaveLength(0);
+    expect(within(kartuPrioritas()).getByRole("table")).toBeInTheDocument();
   });
 });
