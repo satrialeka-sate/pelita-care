@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { buildKebutuhan, buildTitik } from "./infografik";
 
 describe("buildTitik (Revisi 1 §7.4: one square per lansia)", () => {
-  it("always lists RT 01–08, squares ordered P1 → P4 → not rated", () => {
+  it("always lists RT 01–10, squares ordered P1 → P4 → not rated", () => {
     const { rts, tanpaRt } = buildTitik([
       { rt: "03", prioritas: "P4", jumlah: 1 },
       { rt: "03", prioritas: null, jumlah: 2 },
       { rt: "03", prioritas: "P1", jumlah: 2 },
       { rt: "05", prioritas: "P2", jumlah: 1 },
     ]);
-    expect(rts.map((r) => r.rt)).toEqual(["01", "02", "03", "04", "05", "06", "07", "08"]);
+    expect(rts.map((r) => r.rt)).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]);
     expect(rts[0]).toEqual({ rt: "01", titik: [], total: 0 });
     expect(rts[2]).toEqual({ rt: "03", titik: ["P1", "P1", "P4", null, null], total: 5 });
     expect(rts[4].titik).toEqual(["P2"]);
@@ -20,7 +20,7 @@ describe("buildTitik (Revisi 1 §7.4: one square per lansia)", () => {
     const { rts, tanpaRt } = buildTitik([
       { rt: null, prioritas: "P1", jumlah: 2 },
       { rt: null, prioritas: null, jumlah: 1 },
-      { rt: "09", prioritas: "P1", jumlah: 4 },
+      { rt: "11", prioritas: "P1", jumlah: 4 },
       { rt: "01", prioritas: "P9", jumlah: 4 },
     ]);
     expect(tanpaRt).toBe(3);

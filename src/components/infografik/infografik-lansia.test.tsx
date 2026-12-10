@@ -40,7 +40,7 @@ describe("InfografikLansia (PRD Revisi 1 §7.2–7.5)", () => {
     render(<InfografikLansia {...props()} />);
     const b = screen.getByRole("region", { name: "Di RT mana lansia kita?" });
     const rows = within(b).getAllByRole("link");
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(10);
     const rt01 = within(b).getByRole("link", { name: "RT 01: 2 lansia" });
     expect(rt01).toHaveAttribute("href", "/database/lansia?rt=01");
     const squares = rt01.querySelectorAll("[data-titik]");

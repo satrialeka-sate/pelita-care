@@ -197,12 +197,12 @@ describe("step 2 · Alamat & Tempat Tinggal", () => {
     expect(errorsOf(2, validDraft({ alamat: "  ", rt: "", status_tinggal: "" }))).toEqual({});
   });
 
-  it("only accepts RT 01-08 and listed living statuses", () => {
-    expect(errorsOf(2, validDraft({ rt: "09", status_tinggal: "kos" }))).toEqual({
+  it("only accepts RT 01-10 and listed living statuses", () => {
+    expect(errorsOf(2, validDraft({ rt: "11", status_tinggal: "kos" }))).toEqual({
       rt: "Pilih dari daftar",
       status_tinggal: "Pilih dari daftar",
     });
-    expect(errorsOf(2, validDraft({ rt: "08" }))).toEqual({});
+    expect(errorsOf(2, validDraft({ rt: "10" }))).toEqual({});
   });
 });
 

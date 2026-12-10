@@ -53,7 +53,7 @@ export const TINGKAT_KONDISI = [
   { value: "berat", label: "Berat", description: "Butuh bantuan rutin." },
 ] as const satisfies readonly Option[];
 
-export const RT = (["01", "02", "03", "04", "05", "06", "07", "08"] as const).map((rt) => ({
+export const RT = (["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"] as const).map((rt) => ({
   value: rt,
   label: `RT ${rt}`,
 }));

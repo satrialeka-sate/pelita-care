@@ -5,11 +5,11 @@ const MAX_LENGTH = 50;
 // escape. Removing them keeps user text a plain literal. [OWASP A03:2021]
 const FILTER_SYNTAX = /[,()*%"'\\]/g;
 
-const RT_QUERY = /^(?:rt\s*)?0?([1-8])$/i;
+const RT_QUERY = /^(?:rt\s*)?0?(10|[1-9])$/i;
 
 /**
  * Builds the `or()` filter for the lansia search box (PRD 5.3): full name,
- * nickname or kode contains the text, or the text names an RT (1-8).
+ * nickname or kode contains the text, or the text names an RT (1-10, #131).
  * Returns null when nothing searchable remains.
  */
 export function toSearchFilter(raw: string): string | null {
@@ -20,6 +20,6 @@ export function toSearchFilter(raw: string): string | null {
     (column) => `${column}.ilike.*${text}*`,
   );
   const rt = RT_QUERY.exec(text);
-  if (rt) conditions.push(`rt.eq.0${rt[1]}`);
+  if (rt) conditions.push(`rt.eq.${rt[1].padStart(2, "0")}`);
   return conditions.join(",");
 }
