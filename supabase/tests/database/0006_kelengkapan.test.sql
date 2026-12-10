@@ -62,9 +62,9 @@ select lives_ok(
   'a reason without a priority is allowed'
 );
 select throws_ok(
-  $$ select pg_temp.simpan('{"nama_lengkap": "Format Salah", "rt": "09"}') $$,
+  $$ select pg_temp.simpan('{"nama_lengkap": "Format Salah", "rt": "11"}') $$,
   '23514', null,
-  'filled values are still checked (RT 01-08)'
+  'filled values are still checked (RT 01-10)'
 );
 
 -- ----------------------------------------------- data_lengkap (§5.2)

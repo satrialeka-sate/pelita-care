@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(50);
+select plan(52);
 
 -- ---------------------------------------------------------------- tables
 select has_table('relawan');
@@ -112,7 +112,9 @@ select throws_ok($$ select pg_temp.insert_lansia('{"nik": "31710123456789AB"}') 
 select lives_ok($$ select pg_temp.insert_lansia('{"nik": null}') $$, 'NIK is optional');
 
 select lives_ok($$ select pg_temp.insert_lansia('{"rt": "08"}') $$, 'RT 08 (upper bound) is accepted');
-select throws_ok($$ select pg_temp.insert_lansia('{"rt": "09"}') $$, '23514', null, 'RT 09 is rejected (RW 03 has RT 01-08)');
+select lives_ok($$ select pg_temp.insert_lansia('{"rt": "10"}') $$, 'RT 10 is accepted (RW 03 has RT 01-10, #131)');
+select throws_ok($$ select pg_temp.insert_lansia('{"rt": "11"}') $$, '23514', null, 'RT 11 is rejected');
+select throws_ok($$ select pg_temp.insert_lansia('{"rt": "00"}') $$, '23514', null, 'RT 00 is rejected');
 select throws_ok($$ select pg_temp.insert_lansia('{"rt": "00"}') $$, '23514', null, 'RT 00 is rejected');
 select throws_ok($$ select pg_temp.insert_lansia('{"rt": "1"}') $$, '23514', null, 'RT must be two digits (01, not 1)');
 

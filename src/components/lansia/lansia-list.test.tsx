@@ -136,12 +136,12 @@ describe("FilterChips", () => {
 describe("RtSelect", () => {
   beforeEach(() => push.mockClear());
 
-  it("offers Semua RT and RT 01-08", () => {
+  it("offers Semua RT and RT 01-10 (#131)", () => {
     render(<RtSelect filter={{}} />);
     const select = screen.getByLabelText("Filter RT");
     expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Semua RT",
-      ...["01", "02", "03", "04", "05", "06", "07", "08"].map((rt) => `RT ${rt}`),
+      ...["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"].map((rt) => `RT ${rt}`),
     ]);
   });
 
