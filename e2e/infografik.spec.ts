@@ -20,6 +20,13 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toContainText("7");
     await donut.getByRole("button", { name: /^P1 Sangat Tinggi:/ }).click();
     await expect(donut.getByRole("status")).toContainText(/lansia \(\d+%\)/);
+    // #135: "Lihat tabel" flips the card over to its table.
+    await donut.getByRole("button", { name: "Lihat tabel" }).click();
+    expect(await donut.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect(donut.getByRole("table", { name: "Prioritas lansia" })).toBeVisible();
+    await expect(donut.getByRole("button", { name: "Lihat grafik" })).not.toHaveAttribute("aria-disabled");
+    await donut.getByRole("button", { name: "Lihat grafik" }).click();
+    await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toBeVisible();
     await expect(page.getByRole("region", { name: "Berapa usia mereka?" }).locator("[data-kolom]")).toHaveCount(4);
     await expect(page.getByRole("region", { name: "Perempuan atau laki-laki?" }).getByRole("list")).toContainText("Perempuan");
     const c = page.getByRole("region", { name: "Apa yang paling dibutuhkan?" });
