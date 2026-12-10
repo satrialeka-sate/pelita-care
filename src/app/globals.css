@@ -32,6 +32,19 @@
   --color-p4: #3f7a12;
   --color-p4-bg: #eef8e3;
   --color-p4-fill: #8ec641;
+  /*
+   * Chart colours (#133). The badge colours above fail colour-blind checks
+   * side by side (P3/P4 ΔE 1.5), so charts use these validated steps
+   * (dataviz validate_palette: all checks pass, P3 needs its visible label).
+   */
+  --color-chart-p1: #a8201a;
+  --color-chart-p2: #ea5a0c;
+  --color-chart-p3: #dfa500;
+  --color-chart-p4: #13866b;
+  --color-chart-belum: #9ea3b0;
+  --color-chart-a: #257de0;
+  --color-chart-b: #f47230;
+
   --color-success: #1f9d55;
   --color-success-bg: #e6f6ec;
   --color-danger: #e5383b;
@@ -190,4 +203,9 @@ html[data-splash="skip"] .splash {
   .splash * {
     animation: none !important;
   }
+}
+
+/* "Belum dinilai" in charts: grey with a 135° hatch, so it never relies on colour (#133). */
+.isi-belum {
+  background: repeating-linear-gradient(135deg, var(--color-chart-belum) 0 2px, #e4e6ec 2px 6px);
 }
