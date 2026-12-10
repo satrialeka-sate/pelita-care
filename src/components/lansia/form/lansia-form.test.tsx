@@ -407,7 +407,7 @@ describe("Simpan Sekarang", () => {
   });
 
   it("still refuses wrong formats, showing the step that has them", async () => {
-    const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", alamat: "x", rt: "09" } });
+    const { action } = setup({ initialDraft: { ...emptyDraft(TODAY), nama_lengkap: "Mbah Darmi", alamat: "x", rt: "11" } });
     await userEvent.click(simpanSekarang());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(stepTitle()).toBe("Alamat & Tempat Tinggal");

@@ -20,7 +20,7 @@ describe("buildTitik (Revisi 1 §7.4: one square per lansia)", () => {
     const { rts, tanpaRt } = buildTitik([
       { rt: null, prioritas: "P1", jumlah: 2 },
       { rt: null, prioritas: null, jumlah: 1 },
-      { rt: "09", prioritas: "P1", jumlah: 4 },
+      { rt: "11", prioritas: "P1", jumlah: 4 },
       { rt: "01", prioritas: "P9", jumlah: 4 },
     ]);
     expect(tanpaRt).toBe(3);

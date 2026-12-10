@@ -19,7 +19,7 @@ describe("parseLansiaQuery (URL -> list filter)", () => {
     ["p", "P5"],
     ["p", "p1"],
     ["p", "P1' or 1=1"],
-    ["rt", "09"],
+    ["rt", "11"],
     ["rt", "3"],
     ["rt", "00"],
   ])("ignores an unknown %s value %j", (key, value) => {

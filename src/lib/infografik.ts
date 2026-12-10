@@ -14,7 +14,7 @@ export type SebaranTitik = { rts: BarisRt[]; tanpaRt: number };
 
 const URUTAN: Titik[] = [...PRIORITAS.map((p) => p.value), null];
 
-/** Card B: RT 01–08 always, one square per lansia ordered P1 → P4 → not rated. */
+/** Card B: RT 01–10 always, one square per lansia ordered P1 → P4 → not rated. */
 export function buildTitik(rows: readonly SebaranRow[]): SebaranTitik {
   let tanpaRt = 0;
   const rts = RT.map(({ value: rt }) => {

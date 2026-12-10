@@ -13,7 +13,7 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     await expect(a.getByRole("link", { name: /Total lansia/ })).toContainText("7");
     await expect(a).toContainText("P1: 2 · P2: 1");
     const b = page.getByRole("region", { name: "Di RT mana lansia kita?" });
-    await expect(b.getByRole("link", { name: /^RT 0\d: \d+ lansia$/ })).toHaveCount(8);
+    await expect(b.getByRole("link", { name: /^RT \d\d: \d+ lansia$/ })).toHaveCount(10);
     await expect(b.locator("[data-titik]")).toHaveCount(7);
     const c = page.getByRole("region", { name: "Apa yang paling dibutuhkan?" });
     await expect(c.getByRole("listitem").first()).toContainText("Kesehatan/obat3");
