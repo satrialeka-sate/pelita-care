@@ -18,7 +18,7 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     // #133: charts. The priority donut adds up to the 7 active lansia of the seed.
     const donut = page.getByRole("region", { name: "Seberapa mendesak keadaan mereka?" });
     await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toContainText("7");
-    await donut.locator("[data-irisan]").first().click();
+    await donut.getByRole("button", { name: /^P1 Sangat Tinggi:/ }).click();
     await expect(donut.getByRole("status")).toContainText(/lansia \(\d+%\)/);
     await expect(page.getByRole("region", { name: "Berapa usia mereka?" }).locator("[data-kolom]")).toHaveCount(4);
     await expect(page.getByRole("region", { name: "Perempuan atau laki-laki?" }).getByRole("list")).toContainText("Perempuan");

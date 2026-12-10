@@ -86,11 +86,14 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
       ]);
     });
 
-    it("draws a full ring for a single priority", () => {
+    it("draws a full ring for a single priority", async () => {
       render(<InfografikLansia {...props({ prioritas: buildPrioritas([{ rt: "01", prioritas: "P2", jumlah: 3 }]) })} />);
       const slices = donut().querySelectorAll("[data-irisan]");
       expect(slices).toHaveLength(1);
       expect(slices[0].tagName.toLowerCase()).toBe("circle");
+      await userEvent.click(slices[0]);
+      expect(within(donut()).getByRole("status")).toHaveTextContent("P2 Tinggi: 3 lansia (100%)");
+      expect(slices[0]).toHaveAttribute("stroke-width", "34");
     });
 
     it("tells the value of a tapped slice", async () => {
@@ -99,6 +102,12 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
       expect(readout).toHaveTextContent("Ketuk bagian grafik untuk melihat angkanya.");
       await userEvent.click(within(donut()).getByRole("button", { name: "P4 Pantau Rutin: 2 lansia (50%)" }));
       expect(readout).toHaveTextContent("P4 Pantau Rutin: 2 lansia (50%)");
+      expect(within(donut()).getByRole("button", { name: "P4 Pantau Rutin: 2 lansia (50%)" })).toHaveAttribute("aria-pressed", "true");
+      // Tapping the slice itself does the same and thickens it.
+      const p1 = donut().querySelector('[data-irisan="P1"]')!;
+      await userEvent.click(p1);
+      expect(readout).toHaveTextContent("P1 Sangat Tinggi: 1 lansia (25%)");
+      expect(p1).toHaveAttribute("stroke-width", "34");
     });
 
     it("shows the same numbers as a table", async () => {

@@ -24,12 +24,12 @@ insert into lansia (nama_lengkap, setuju_didata, status, jenis_kelamin, tanggal_
   values ('Pindah', true, 'pindah', 'P', current_date - interval '75 years');
 
 select results_eq(
-  $$ select kategori, jumlah from v_demografi_lansia where dimensi = 'usia' order by kategori $$,
+  $$ select kategori, jumlah from v_demografi_lansia where dimensi = 'usia' order by kategori collate "C" $$,
   $$ values ('60-69', 2), ('70-79', 1), ('80-89', 1), ('90+', 1), ('belum', 1) $$,
   'age bands of active lansia, zero bands included, unknown apart'
 );
 select results_eq(
-  $$ select kategori, jumlah from v_demografi_lansia where dimensi = 'jenis_kelamin' order by kategori $$,
+  $$ select kategori, jumlah from v_demografi_lansia where dimensi = 'jenis_kelamin' order by kategori collate "C" $$,
   $$ values ('L', 2), ('P', 3), ('belum', 1) $$,
   'gender of active lansia, unknown apart'
 );
