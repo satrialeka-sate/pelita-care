@@ -11,6 +11,7 @@ const siti: LansiaRingkas = {
   rw: "03",
   prioritas: "P1",
   kurang: [],
+  foto_url: null,
 };
 
 describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
@@ -19,6 +20,11 @@ describe("DataTersimpan (PRD 5.6, Figma 1.7)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Data lansia tersimpan" })).toBeInTheDocument();
     expect(screen.getByText("Data Mbah Siti sudah masuk.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Data lansia tersimpan");
+  });
+
+  it("shows the new photo as a square thumbnail (Revisi 1 §3.1)", () => {
+    const { container } = render(<DataTersimpan lansia={{ ...siti, foto_url: "https://x/thumb" }} />);
+    expect(container.querySelector("img")).toHaveClass("size-14", "rounded-xl");
   });
 
   it("falls back to the full name without a nickname", () => {

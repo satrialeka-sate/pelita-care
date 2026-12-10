@@ -58,5 +58,5 @@ export const DATABASE_MENU: readonly MenuItem[] = [
 export const KUNJUNGAN_MENU: readonly MenuItem[] = [
   { title: "Input Jadwal Kunjungan", icon: <Outline icon={Plus} />, href: "/kunjungan/baru" },
   { title: "Jadwal Kunjungan", icon: <Outline icon={Calendar} />, href: "/kunjungan/jadwal" },
-  { title: "Infografik Kunjungan", icon: <Outline icon={ChartColumn} />, underConstruction: true },
+  { title: "Infografik Kunjungan", icon: <Outline icon={ChartColumn} />, href: "/kunjungan/infografik" },
 ];

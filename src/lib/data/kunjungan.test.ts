@@ -30,8 +30,11 @@ const pilihan = {
 describe("getLansiaPilihan (prefill ?lansia=<id>, PRD 6.2)", () => {
   it("loads the card fields of one lansia", async () => {
     const { db, queries, callsOf } = fakeSupabase({ data: pilihan });
-    await expect(getLansiaPilihan(db, LANSIA)).resolves.toEqual(pilihan);
-    expect(queries[0].table).toBe("lansia");
+    await expect(getLansiaPilihan(db, LANSIA)).resolves.toEqual({ ...pilihan, foto_url: null });
+    expect(queries[0].table).toBe("v_lansia");
+    expect(PILIHAN_COLUMNS).toBe(
+      "id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id, foto_path, foto_thumb_path, setuju_difoto",
+    );
     expect(callsOf(0, "select")).toEqual([[PILIHAN_COLUMNS]]);
     expect(callsOf(0, "eq")).toEqual([["id", LANSIA]]);
     expect(callsOf(0, "maybeSingle")).toEqual([[]]);
@@ -54,8 +57,8 @@ describe("getLansiaPilihan (prefill ?lansia=<id>, PRD 6.2)", () => {
 describe("cariLansia (lansia search in the schedule form)", () => {
   it("searches active lansia, P1 first, Belum dinilai last, then A-Z, at most 8", async () => {
     const { db, queries, callsOf } = fakeSupabase({ data: [pilihan] });
-    await expect(cariLansia(db, "siti")).resolves.toEqual([pilihan]);
-    expect(queries[0].table).toBe("lansia");
+    await expect(cariLansia(db, "siti")).resolves.toEqual([{ ...pilihan, foto_url: null }]);
+    expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "eq")).toEqual([["status", "aktif"]]);
     expect(callsOf(0, "or")).toEqual([["nama_lengkap.ilike.*siti*,nama_panggilan.ilike.*siti*,kode.ilike.*siti*"]]);
     expect(callsOf(0, "order")).toEqual([

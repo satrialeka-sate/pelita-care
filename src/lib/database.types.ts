@@ -23,7 +23,45 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "kontak_darurat": {
+            "foto_lansia": {
+                  Row: {
+                    "created_at": string,"id": string,"kunjungan_id": string | null,"lansia_id": string,"path": string,"tanggal_foto": string,"thumb_path": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kunjungan_id"?: string | null,"lansia_id": string,"path": string,"tanggal_foto": string,"thumb_path"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kunjungan_id"?: string | null,"lansia_id"?: string,"path"?: string,"tanggal_foto"?: string,"thumb_path"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "foto_lansia_kunjungan_id_fkey"
+      columns: ["kunjungan_id"]
+isOneToOne: false
+      referencedRelation: "kunjungan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "foto_lansia_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
+      referencedRelation: "lansia"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "foto_lansia_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "foto_lansia_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
+      referencedRelation: "v_lansia"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"kontak_darurat": {
                   Row: {
                     "hubungan": string,"id": string,"lansia_id": string,"nama": string,"no_hp": string,"terverifikasi": boolean,"urutan": number
                   }
@@ -45,20 +83,26 @@ isOneToOne: false
       foreignKeyName: "kontak_darurat_lansia_id_fkey"
       columns: ["lansia_id"]
 isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kontak_darurat_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
       referencedRelation: "v_lansia"
       referencedColumns: ["id"]
     }
                   ]
                 },"kunjungan": {
                   Row: {
-                    "catatan_laporan": string | null,"catatan_relawan": string | null,"created_at": string,"dilaporkan_pada": string | null,"foto_path": string | null,"gula_darah": string | null,"id": string,"jam": string,"jenis": string,"kebutuhan_baru": (string)[],"kegiatan_dilakukan": (string)[],"kehadiran": string | null,"kondisi": string | null,"lansia_id": string,"pengingat": (string)[],"rekomendasi_prioritas": string | null,"relawan_1_id": string,"relawan_2_id": string | null,"rencana_kegiatan": (string)[],"status": string,"tanggal": string,"tekanan_darah": string | null,"updated_at": string
+                    "ada_foto": boolean,"catatan_laporan": string | null,"catatan_relawan": string | null,"created_at": string,"dilaporkan_pada": string | null,"gula_darah": string | null,"id": string,"jam": string,"jenis": string,"kebutuhan_baru": (string)[],"kegiatan_dilakukan": (string)[],"kehadiran": string | null,"kondisi": string | null,"lansia_id": string,"pengingat": (string)[],"rekomendasi_prioritas": string | null,"relawan_1_id": string,"relawan_2_id": string | null,"rencana_kegiatan": (string)[],"status": string,"tanggal": string,"tekanan_darah": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "catatan_laporan"?: string | null,"catatan_relawan"?: string | null,"created_at"?: string,"dilaporkan_pada"?: string | null,"foto_path"?: string | null,"gula_darah"?: string | null,"id"?: string,"jam": string,"jenis": string,"kebutuhan_baru"?: (string)[],"kegiatan_dilakukan"?: (string)[],"kehadiran"?: string | null,"kondisi"?: string | null,"lansia_id": string,"pengingat"?: (string)[],"rekomendasi_prioritas"?: string | null,"relawan_1_id": string,"relawan_2_id"?: string | null,"rencana_kegiatan"?: (string)[],"status"?: string,"tanggal": string,"tekanan_darah"?: string | null,"updated_at"?: string
+                    "ada_foto"?: boolean,"catatan_laporan"?: string | null,"catatan_relawan"?: string | null,"created_at"?: string,"dilaporkan_pada"?: string | null,"gula_darah"?: string | null,"id"?: string,"jam": string,"jenis": string,"kebutuhan_baru"?: (string)[],"kegiatan_dilakukan"?: (string)[],"kehadiran"?: string | null,"kondisi"?: string | null,"lansia_id": string,"pengingat"?: (string)[],"rekomendasi_prioritas"?: string | null,"relawan_1_id": string,"relawan_2_id"?: string | null,"rencana_kegiatan"?: (string)[],"status"?: string,"tanggal": string,"tekanan_darah"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "catatan_laporan"?: string | null,"catatan_relawan"?: string | null,"created_at"?: string,"dilaporkan_pada"?: string | null,"foto_path"?: string | null,"gula_darah"?: string | null,"id"?: string,"jam"?: string,"jenis"?: string,"kebutuhan_baru"?: (string)[],"kegiatan_dilakukan"?: (string)[],"kehadiran"?: string | null,"kondisi"?: string | null,"lansia_id"?: string,"pengingat"?: (string)[],"rekomendasi_prioritas"?: string | null,"relawan_1_id"?: string,"relawan_2_id"?: string | null,"rencana_kegiatan"?: (string)[],"status"?: string,"tanggal"?: string,"tekanan_darah"?: string | null,"updated_at"?: string
+                    "ada_foto"?: boolean,"catatan_laporan"?: string | null,"catatan_relawan"?: string | null,"created_at"?: string,"dilaporkan_pada"?: string | null,"gula_darah"?: string | null,"id"?: string,"jam"?: string,"jenis"?: string,"kebutuhan_baru"?: (string)[],"kegiatan_dilakukan"?: (string)[],"kehadiran"?: string | null,"kondisi"?: string | null,"lansia_id"?: string,"pengingat"?: (string)[],"rekomendasi_prioritas"?: string | null,"relawan_1_id"?: string,"relawan_2_id"?: string | null,"rencana_kegiatan"?: (string)[],"status"?: string,"tanggal"?: string,"tekanan_darah"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -66,6 +110,12 @@ isOneToOne: false
       columns: ["lansia_id"]
 isOneToOne: false
       referencedRelation: "lansia"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kunjungan_lansia_id_fkey"
+      columns: ["lansia_id"]
+isOneToOne: false
+      referencedRelation: "v_lama_kunjungan"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "kunjungan_lansia_id_fkey"
@@ -89,14 +139,14 @@ isOneToOne: false
                   ]
                 },"lansia": {
                   Row: {
-                    "alamat": string | null,"alasan_prioritas": string | null,"alat_bantu": (string)[],"butuh_kesehatan": boolean,"butuh_pangan": boolean,"butuh_pendampingan": boolean,"butuh_rumah": boolean,"butuh_sosial": boolean,"butuh_transportasi": boolean,"catatan_terbatas": string | null,"created_at": string,"faskes_rujukan": string | null,"foto_path": string | null,"id": string,"jenis_kelamin": string | null,"ket_kesehatan": string | null,"ket_pangan": string | null,"ket_pendampingan": string | null,"ket_rumah": string | null,"ket_sosial": string | null,"ket_transportasi": string | null,"kode": string,"kondisi_ekonomi": string | null,"mobilitas": string | null,"nama_lengkap": string,"nama_panggilan": string | null,"nik": string | null,"patokan_rumah": string | null,"pemberi_persetujuan": string | null,"penanggung_biaya": string | null,"penyakit_kondisi": string | null,"pic_relawan_id": string | null,"prioritas": string | null,"rentang_pendapatan": string | null,"risiko_jatuh": string | null,"rt": string | null,"rw": string,"setuju_didata": boolean,"setuju_difoto": boolean,"setuju_kontak": boolean,"status": string,"status_bansos": string | null,"status_jaminan": string | null,"status_tinggal": string | null,"sumber_pendapatan_tambahan": string | null,"sumber_pendapatan_utama": string | null,"tanggal_foto": string | null,"tanggal_kunjungan_terakhir": string | null,"tanggal_lahir": string | null,"tanggal_pendataan": string,"tinggal_bersama": string | null,"tingkat_kondisi": string | null,"updated_at": string
+                    "agama": string | null,"alamat": string | null,"alasan_prioritas": string | null,"alat_bantu": (string)[],"butuh_kesehatan": boolean,"butuh_pangan": boolean,"butuh_pendampingan": boolean,"butuh_rumah": boolean,"butuh_sosial": boolean,"butuh_transportasi": boolean,"catatan_terbatas": string | null,"created_at": string,"faskes_rujukan": string | null,"foto_path": string | null,"foto_thumb_path": string | null,"id": string,"jenis_kelamin": string | null,"ket_kesehatan": string | null,"ket_pangan": string | null,"ket_pendampingan": string | null,"ket_rumah": string | null,"ket_sosial": string | null,"ket_transportasi": string | null,"kode": string,"kondisi_ekonomi": string | null,"mobilitas": string | null,"nama_lengkap": string,"nama_panggilan": string | null,"nik": string | null,"patokan_rumah": string | null,"pemberi_persetujuan": string | null,"penanggung_biaya": string | null,"penyakit_kondisi": string | null,"pic_relawan_id": string | null,"prioritas": string | null,"rentang_pendapatan": string | null,"risiko_jatuh": string | null,"rt": string | null,"rw": string,"setuju_didata": boolean,"setuju_difoto": boolean,"setuju_kontak": boolean,"status": string,"status_bansos": string | null,"status_jaminan": string | null,"status_tinggal": string | null,"sumber_pendapatan_tambahan": string | null,"sumber_pendapatan_utama": string | null,"tanggal_foto": string | null,"tanggal_kunjungan_terakhir": string | null,"tanggal_lahir": string | null,"tanggal_pendataan": string,"tinggal_bersama": string | null,"tingkat_kondisi": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[],"butuh_kesehatan"?: boolean,"butuh_pangan"?: boolean,"butuh_pendampingan"?: boolean,"butuh_rumah"?: boolean,"butuh_sosial"?: boolean,"butuh_transportasi"?: boolean,"catatan_terbatas"?: string | null,"created_at"?: string,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"id"?: string,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap": string,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string,"setuju_didata"?: boolean,"setuju_difoto"?: boolean,"setuju_kontak"?: boolean,"status"?: string,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string
+                    "agama"?: string | null,"alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[],"butuh_kesehatan"?: boolean,"butuh_pangan"?: boolean,"butuh_pendampingan"?: boolean,"butuh_rumah"?: boolean,"butuh_sosial"?: boolean,"butuh_transportasi"?: boolean,"catatan_terbatas"?: string | null,"created_at"?: string,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"foto_thumb_path"?: string | null,"id"?: string,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap": string,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string,"setuju_didata"?: boolean,"setuju_difoto"?: boolean,"setuju_kontak"?: boolean,"status"?: string,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[],"butuh_kesehatan"?: boolean,"butuh_pangan"?: boolean,"butuh_pendampingan"?: boolean,"butuh_rumah"?: boolean,"butuh_sosial"?: boolean,"butuh_transportasi"?: boolean,"catatan_terbatas"?: string | null,"created_at"?: string,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"id"?: string,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string,"setuju_didata"?: boolean,"setuju_difoto"?: boolean,"setuju_kontak"?: boolean,"status"?: string,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string
+                    "agama"?: string | null,"alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[],"butuh_kesehatan"?: boolean,"butuh_pangan"?: boolean,"butuh_pendampingan"?: boolean,"butuh_rumah"?: boolean,"butuh_sosial"?: boolean,"butuh_transportasi"?: boolean,"catatan_terbatas"?: string | null,"created_at"?: string,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"foto_thumb_path"?: string | null,"id"?: string,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string,"setuju_didata"?: boolean,"setuju_difoto"?: boolean,"setuju_kontak"?: boolean,"status"?: string,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -124,16 +174,38 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_lansia": {
+            "v_kebutuhan": {
                   Row: {
-                    "alamat": string | null,"alasan_prioritas": string | null,"alat_bantu": (string)[],"butuh_kesehatan": boolean,"butuh_pangan": boolean,"butuh_pendampingan": boolean,"butuh_rumah": boolean,"butuh_sosial": boolean,"butuh_transportasi": boolean,"catatan_terbatas": string | null,"created_at": string,"data_lengkap": boolean | null,"faskes_rujukan": string | null,"foto_path": string | null,"id": string,"jenis_kelamin": string | null,"ket_kesehatan": string | null,"ket_pangan": string | null,"ket_pendampingan": string | null,"ket_rumah": string | null,"ket_sosial": string | null,"ket_transportasi": string | null,"kode": string,"kondisi_ekonomi": string | null,"mobilitas": string | null,"nama_lengkap": string,"nama_panggilan": string | null,"nik": string | null,"patokan_rumah": string | null,"pemberi_persetujuan": string | null,"penanggung_biaya": string | null,"penyakit_kondisi": string | null,"pic_relawan_id": string | null,"prioritas": string | null,"rentang_pendapatan": string | null,"risiko_jatuh": string | null,"rt": string | null,"rw": string,"setuju_didata": boolean,"setuju_difoto": boolean,"setuju_kontak": boolean,"status": string,"status_bansos": string | null,"status_jaminan": string | null,"status_tinggal": string | null,"sumber_pendapatan_tambahan": string | null,"sumber_pendapatan_utama": string | null,"tanggal_foto": string | null,"tanggal_kunjungan_terakhir": string | null,"tanggal_lahir": string | null,"tanggal_pendataan": string,"tinggal_bersama": string | null,"tingkat_kondisi": string | null,"updated_at": string,"usia": number | null
+                    "jumlah": number | null,"kebutuhan": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_lama_kunjungan": {
+                  Row: {
+                    "foto_path": string | null,"foto_thumb_path": string | null,"hari": number | null,"id": string,"nama_lengkap": string,"prioritas": string | null,"rt": string | null,"setuju_difoto": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                           "alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[] | null,"butuh_kesehatan"?: boolean | null,"butuh_pangan"?: boolean | null,"butuh_pendampingan"?: boolean | null,"butuh_rumah"?: boolean | null,"butuh_sosial"?: boolean | null,"butuh_transportasi"?: boolean | null,"catatan_terbatas"?: string | null,"created_at"?: string | null,"data_lengkap"?: never,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"id"?: string | null,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string | null,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string | null,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string | null,"setuju_didata"?: boolean | null,"setuju_difoto"?: boolean | null,"setuju_kontak"?: boolean | null,"status"?: string | null,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string | null,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string | null,"usia"?: never
+                           "foto_path"?: string | null,"foto_thumb_path"?: string | null,"hari"?: never,"id"?: string | null,"nama_lengkap"?: string | null,"prioritas"?: string | null,"rt"?: string | null,"setuju_difoto"?: boolean | null
                          }
                         Update: {
-                           "alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[] | null,"butuh_kesehatan"?: boolean | null,"butuh_pangan"?: boolean | null,"butuh_pendampingan"?: boolean | null,"butuh_rumah"?: boolean | null,"butuh_sosial"?: boolean | null,"butuh_transportasi"?: boolean | null,"catatan_terbatas"?: string | null,"created_at"?: string | null,"data_lengkap"?: never,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"id"?: string | null,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string | null,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string | null,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string | null,"setuju_didata"?: boolean | null,"setuju_difoto"?: boolean | null,"setuju_kontak"?: boolean | null,"status"?: string | null,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string | null,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string | null,"usia"?: never
+                           "foto_path"?: string | null,"foto_thumb_path"?: string | null,"hari"?: never,"id"?: string | null,"nama_lengkap"?: string | null,"prioritas"?: string | null,"rt"?: string | null,"setuju_difoto"?: boolean | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"v_lansia": {
+                  Row: {
+                    "agama": string | null,"alamat": string | null,"alasan_prioritas": string | null,"alat_bantu": (string)[],"butuh_kesehatan": boolean,"butuh_pangan": boolean,"butuh_pendampingan": boolean,"butuh_rumah": boolean,"butuh_sosial": boolean,"butuh_transportasi": boolean,"catatan_terbatas": string | null,"created_at": string,"data_lengkap": boolean | null,"faskes_rujukan": string | null,"foto_path": string | null,"foto_thumb_path": string | null,"id": string,"jenis_kelamin": string | null,"ket_kesehatan": string | null,"ket_pangan": string | null,"ket_pendampingan": string | null,"ket_rumah": string | null,"ket_sosial": string | null,"ket_transportasi": string | null,"kode": string,"kondisi_ekonomi": string | null,"mobilitas": string | null,"nama_lengkap": string,"nama_panggilan": string | null,"nik": string | null,"patokan_rumah": string | null,"pemberi_persetujuan": string | null,"penanggung_biaya": string | null,"penyakit_kondisi": string | null,"pic_relawan_id": string | null,"prioritas": string | null,"rentang_pendapatan": string | null,"risiko_jatuh": string | null,"rt": string | null,"rw": string,"setuju_didata": boolean,"setuju_difoto": boolean,"setuju_kontak": boolean,"status": string,"status_bansos": string | null,"status_jaminan": string | null,"status_tinggal": string | null,"sumber_pendapatan_tambahan": string | null,"sumber_pendapatan_utama": string | null,"tanggal_foto": string | null,"tanggal_kunjungan_terakhir": string | null,"tanggal_lahir": string | null,"tanggal_pendataan": string,"tinggal_bersama": string | null,"tingkat_kondisi": string | null,"updated_at": string,"usia": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "agama"?: string | null,"alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[] | null,"butuh_kesehatan"?: boolean | null,"butuh_pangan"?: boolean | null,"butuh_pendampingan"?: boolean | null,"butuh_rumah"?: boolean | null,"butuh_sosial"?: boolean | null,"butuh_transportasi"?: boolean | null,"catatan_terbatas"?: string | null,"created_at"?: string | null,"data_lengkap"?: never,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"foto_thumb_path"?: string | null,"id"?: string | null,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string | null,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string | null,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string | null,"setuju_didata"?: boolean | null,"setuju_difoto"?: boolean | null,"setuju_kontak"?: boolean | null,"status"?: string | null,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string | null,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string | null,"usia"?: never
+                         }
+                        Update: {
+                           "agama"?: string | null,"alamat"?: string | null,"alasan_prioritas"?: string | null,"alat_bantu"?: (string)[] | null,"butuh_kesehatan"?: boolean | null,"butuh_pangan"?: boolean | null,"butuh_pendampingan"?: boolean | null,"butuh_rumah"?: boolean | null,"butuh_sosial"?: boolean | null,"butuh_transportasi"?: boolean | null,"catatan_terbatas"?: string | null,"created_at"?: string | null,"data_lengkap"?: never,"faskes_rujukan"?: string | null,"foto_path"?: string | null,"foto_thumb_path"?: string | null,"id"?: string | null,"jenis_kelamin"?: string | null,"ket_kesehatan"?: string | null,"ket_pangan"?: string | null,"ket_pendampingan"?: string | null,"ket_rumah"?: string | null,"ket_sosial"?: string | null,"ket_transportasi"?: string | null,"kode"?: string | null,"kondisi_ekonomi"?: string | null,"mobilitas"?: string | null,"nama_lengkap"?: string | null,"nama_panggilan"?: string | null,"nik"?: string | null,"patokan_rumah"?: string | null,"pemberi_persetujuan"?: string | null,"penanggung_biaya"?: string | null,"penyakit_kondisi"?: string | null,"pic_relawan_id"?: string | null,"prioritas"?: string | null,"rentang_pendapatan"?: string | null,"risiko_jatuh"?: string | null,"rt"?: string | null,"rw"?: string | null,"setuju_didata"?: boolean | null,"setuju_difoto"?: boolean | null,"setuju_kontak"?: boolean | null,"status"?: string | null,"status_bansos"?: string | null,"status_jaminan"?: string | null,"status_tinggal"?: string | null,"sumber_pendapatan_tambahan"?: string | null,"sumber_pendapatan_utama"?: string | null,"tanggal_foto"?: string | null,"tanggal_kunjungan_terakhir"?: string | null,"tanggal_lahir"?: string | null,"tanggal_pendataan"?: string | null,"tinggal_bersama"?: string | null,"tingkat_kondisi"?: string | null,"updated_at"?: string | null,"usia"?: never
                          }
                         Relationships: [
                     {
@@ -143,6 +215,14 @@ isOneToOne: false
       referencedRelation: "relawan"
       referencedColumns: ["id"]
     }
+                  ]
+                },"v_ringkasan_lansia": {
+                  Row: {
+                    "p1": number | null,"p2": number | null,"tinggal_sendiri": number | null,"total": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"v_sebaran_rt": {
                   Row: {
@@ -155,7 +235,22 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "kirim_laporan":
+            "ganti_foto_profil":
+{ Args: { "p_lansia_id": string,"p_path": string,"p_tanggal": string,"p_thumb_path": string }; Returns: {
+              "path": string,"thumb_path": string
+            }[]
+                           },
+"hapus_foto_lansia":
+{ Args: { "p_foto_id": string }; Returns: {
+              "path": string,"thumb_path": string
+            }[]
+                           },
+"hapus_foto_profil":
+{ Args: { "p_lansia_id": string }; Returns: {
+              "path": string,"thumb_path": string
+            }[]
+                           },
+"kirim_laporan":
 { Args: { "p_id": string,"p_kirim": boolean,"p_laporan": Json,"p_today": string }; Returns: {
               "id": string,"lansia_id": string,"tanggal": string
             }[]
@@ -166,6 +261,11 @@ isOneToOne: false
 "simpan_lansia":
 { Args: { "p_id": string,"p_kontak": Json,"p_lansia": Json }; Returns: {
               "id": string,"kode": string
+            }[]
+                           },
+"tambah_foto_lansia":
+{ Args: { "p_kunjungan_id": string,"p_lansia_id": string,"p_path": string,"p_tanggal": string,"p_thumb_path": string }; Returns: {
+              "path": string,"thumb_path": string
             }[]
                            }
           }

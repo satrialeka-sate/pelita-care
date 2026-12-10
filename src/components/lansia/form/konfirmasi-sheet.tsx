@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxCard } from "@/components/ui/checkbox-card";
+import { useDialog } from "@/components/ui/use-dialog";
 import type { IsianKurang } from "@/lib/kelengkapan";
 
 type KonfirmasiSheetProps = {
@@ -23,26 +24,7 @@ export function KonfirmasiSheet({ kurang, setujuDidata, onSetujuDidata, onSimpan
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const sheet = sheetRef.current!;
-    sheet.querySelector<HTMLElement>("button")!.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onBatal();
-      if (event.key !== "Tab") return;
-      const items = [...sheet.querySelectorAll<HTMLElement>("input, button")];
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onBatal]);
+  useDialog(sheetRef, onBatal);
 
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/45">

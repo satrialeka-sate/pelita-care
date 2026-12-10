@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PetaSebaran } from "@/components/infografik/peta-sebaran";
+import { InfografikLansia } from "@/components/infografik/infografik-lansia";
 import { AppBar } from "@/components/ui/app-bar";
-import { getSebaranRt } from "@/lib/data/sebaran";
-import { buildSebaran } from "@/lib/sebaran";
+import { getInfografikLansia } from "@/lib/data/infografik";
+import { todayJakarta } from "@/lib/format";
+import { buildKebutuhan, buildTitik } from "@/lib/infografik";
 import { getDb } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Infografik Data Lansia · Pelita Care" };
 
-// PRD 5.7: temporary infographic. Counts are read at request time from the
-// aggregate view; no names, addresses or house locations reach the page.
+// PRD Revisi 1 §7: counts are read at request time from aggregate views; no
+// names, addresses or house locations reach the page.
 export default function InfografikPage() {
   return (
     <main className="flex flex-1 flex-col pb-8">
@@ -22,6 +23,13 @@ export default function InfografikPage() {
 }
 
 async function InfografikContent() {
-  const rows = await getSebaranRt(getDb());
-  return <PetaSebaran data={buildSebaran(rows)} />;
+  const { ringkasan, sebaran, kebutuhan } = await getInfografikLansia(getDb());
+  return (
+    <InfografikLansia
+      tanggal={todayJakarta()}
+      ringkasan={ringkasan}
+      titik={buildTitik(sebaran)}
+      kebutuhan={buildKebutuhan(kebutuhan)}
+    />
+  );
 }

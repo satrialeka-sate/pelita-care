@@ -7,7 +7,7 @@ import { getActiveRelawan } from "@/lib/data/relawan";
 import { todayJakarta } from "@/lib/format";
 import { emptyDraft } from "@/lib/lansia-schema";
 import { getDb } from "@/lib/supabase/server";
-import { mintaUploadFotoAction, simpanFotoAction, simpanLansiaAction } from "../actions";
+import { mintaUploadFotoProfilAction, simpanFotoProfilAction, simpanLansiaAction } from "../actions";
 import { FormSkeleton } from "../form-skeleton";
 
 export const metadata: Metadata = { title: "Tambah Data Lansia · Pelita Care" };
@@ -35,7 +35,7 @@ async function TambahForm() {
       relawan={relawan}
       cancelHref="/database/lansia"
       action={simpanLansiaAction}
-      fotoActions={{ minta: mintaUploadFotoAction, simpan: simpanFotoAction }}
+      fotoActions={{ minta: mintaUploadFotoProfilAction, simpan: simpanFotoProfilAction }}
     />
   );
 }

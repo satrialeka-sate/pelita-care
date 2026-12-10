@@ -1,12 +1,13 @@
 import type { LansiaDraft } from "./lansia-schema";
 
-// Revisi 1 §5.2: a lansia is "complete" when these nine fields are filled
-// (the ones that used to be required). The same rule lives in SQL as
+// Revisi 1 §5.2: a lansia is "complete" when these ten fields are filled
+// (the ones that used to be required, plus Agama from #119). The same rule lives in SQL as
 // v_lansia.data_lengkap; kelengkapan.test.ts keeps the two in step.
 
 export const ISIAN_LENGKAP = [
   { key: "jenis_kelamin", label: "Jenis kelamin", langkah: 1 },
   { key: "tanggal_lahir", label: "Tanggal lahir", langkah: 1 },
+  { key: "agama", label: "Agama", langkah: 1 },
   { key: "alamat", label: "Alamat lengkap", langkah: 2 },
   { key: "rt", label: "RT", langkah: 2 },
   { key: "status_tinggal", label: "Status tinggal", langkah: 2 },

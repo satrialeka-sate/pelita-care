@@ -4,7 +4,6 @@ import { lansiaDetail } from "@/test/fixtures";
 import { DetailSectionCard } from "./detail-section-card";
 import { KelengkapanCard } from "./kelengkapan-card";
 import { NoteCard } from "./note-card";
-import { PhotoCard } from "./photo-card";
 import { PriorityCard } from "./priority-card";
 import { ProfileCard } from "./profile-card";
 
@@ -54,6 +53,17 @@ describe("DetailSectionCard", () => {
 });
 
 describe("ProfileCard", () => {
+  // #118 (client mockup, "like a KTP photo"): the photo sits left of the name.
+  it("puts the photo left of the name, priority and status", () => {
+    render(<ProfileCard lansia={lansiaDetail()} hero={<div data-testid="hero" />} />);
+    const card = screen.getByRole("region", { name: "Profil" });
+    const row = card.firstElementChild!;
+    expect(row.firstElementChild).toBe(screen.getByTestId("hero"));
+    expect(row).toHaveClass("flex", "items-start", "gap-4");
+    expect(row).toContainElement(screen.getByRole("heading", { level: 2, name: "Siti Aminah" }));
+    expect(row).toContainElement(screen.getByText("P1 · Sangat Tinggi"));
+  });
+
   it("shows identity, priority, status, kode and date, and the three tiles", () => {
     render(<ProfileCard lansia={lansiaDetail()} />);
     expect(screen.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeInTheDocument();
@@ -66,26 +76,39 @@ describe("ProfileCard", () => {
     expect(screen.getByText("01/03")).toBeInTheDocument();
   });
 
+  // Revisi 1 §4: "Telepon" and "Kunjungi" side by side, textured.
   it("calls emergency contact 1 and links scheduling with the lansia preselected", () => {
     render(<ProfileCard lansia={lansiaDetail()} />);
-    expect(screen.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
-    expect(screen.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
-      "href",
-      "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001",
-    );
+    const telepon = screen.getByRole("link", { name: "Telepon kontak darurat Agus Setiawan" });
+    expect(telepon).toHaveAttribute("href", "tel:080022220001");
+    expect(telepon).toHaveTextContent(/^Telepon$/);
+    expect(telepon.className).toContain("btn-call");
+    const kunjungi = screen.getByRole("link", { name: "Jadwalkan kunjungan untuk Siti Aminah" });
+    expect(kunjungi).toHaveAttribute("href", "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001");
+    expect(kunjungi).toHaveTextContent(/^Kunjungi$/);
+    expect(kunjungi.className).toContain("btn-visit");
+    expect(telepon.parentElement).toHaveClass("grid", "grid-cols-2", "gap-3");
+    expect(telepon.parentElement).toBe(kunjungi.parentElement);
+    expect(telepon.querySelector("svg")).toBeInTheDocument();
+    expect(kunjungi.querySelector("svg")).toBeInTheDocument();
+    expect(screen.queryByText("Kontak darurat belum diisi")).not.toBeInTheDocument();
   });
 
   // corner case: no contact saved -> no dead tel: link
   it("disables the call button when there is no emergency contact", () => {
     render(<ProfileCard lansia={lansiaDetail({ kontak: [] })} />);
-    expect(screen.queryByRole("link", { name: "Telepon Kontak Darurat" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Telepon Kontak Darurat" })).toBeDisabled();
+    expect(screen.queryByRole("link", { name: /Telepon/ })).not.toBeInTheDocument();
+    const telepon = screen.getByRole("button", { name: "Telepon" });
+    expect(telepon).toBeDisabled();
+    expect(telepon.className).toContain("btn-call");
+    expect(screen.getByText("Kontak darurat belum diisi")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Jadwalkan kunjungan/ })).toBeInTheDocument();
   });
 
   it("calls contact 1 even if contacts arrive out of order", () => {
     const base = lansiaDetail();
     render(<ProfileCard lansia={{ ...base, kontak: [...base.kontak].reverse() }} />);
-    expect(screen.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
+    expect(screen.getByRole("link", { name: /^Telepon kontak darurat/ })).toHaveAttribute("href", "tel:080022220001");
   });
 
   it("omits the nickname line when there is none and shows non-active status", () => {
@@ -96,12 +119,11 @@ describe("ProfileCard", () => {
   });
 
   // Revisi 1 §5.5
-  it("shows dashes, a grey avatar and 'Belum dinilai' for empty gender, RT and priority", () => {
+  it("shows dashes and 'Belum dinilai' for empty gender, RT and priority", () => {
     render(<ProfileCard lansia={lansiaDetail({ usia: null, jenis_kelamin: null, rt: null, prioritas: null })} />);
     expect(screen.getByText("Jenis kelamin").previousSibling).toHaveTextContent("—");
     expect(screen.getByText("–/03")).toBeInTheDocument();
     expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
-    expect(screen.getByText("SA").className).toContain("bg-input");
   });
 });
 
@@ -147,21 +169,6 @@ describe("NoteCard (Catatan Terbatas)", () => {
   });
 });
 
-describe("PhotoCard", () => {
-  it("shows the signed photo and its date", () => {
-    render(<PhotoCard url="https://x/signed" tanggal="2026-11-03" nama="Siti Aminah" />);
-    expect(screen.getByRole("img", { name: "Foto Siti Aminah" })).toHaveAttribute("src", "https://x/signed");
-    expect(screen.getByText("Tanggal foto: 3 Nov 2026")).toBeInTheDocument();
-  });
-
-  it("says there is no photo yet (photo is optional, rule 8.10)", () => {
-    render(<PhotoCard url={null} tanggal={null} nama="Siti Aminah" />);
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
-    expect(screen.getByText("Belum ada foto")).toBeInTheDocument();
-  });
-});
-
-// Revisi 1 §5.5: yellow box listing what is missing, each item opening its step.
 describe("KelengkapanCard", () => {
   const ID = "b0000000-0000-4000-8000-000000000001";
   const ubah = (langkah: number) => `/database/lansia/${ID}/ubah?langkah=${langkah}`;

@@ -128,6 +128,8 @@ function dropUncheckedNotes<T extends Needs>(value: T): T {
 function shapes(today: string) {
   return [
     {
+      // Revisi 1 §6.5: the profile photo (and its date) is on step 1.
+      tanggal_foto: optionalDate("Tanggal foto", today),
       tanggal_pendataan: requiredDate("Tanggal pendataan", today),
       status: oneOf(O.STATUS_LANSIA, "Pilih status"),
       nama_lengkap: z
@@ -139,6 +141,7 @@ function shapes(today: string) {
       nik,
       jenis_kelamin: optionalOneOf(O.JENIS_KELAMIN),
       tanggal_lahir: optionalDate("Tanggal lahir", today),
+      agama: optionalOneOf(O.AGAMA),
     },
     {
       alamat: optionalText(300),
@@ -188,7 +191,6 @@ function shapes(today: string) {
       setuju_difoto: z.boolean(),
       setuju_kontak: z.boolean(),
       pemberi_persetujuan: optionalOneOf(O.PEMBERI_PERSETUJUAN),
-      tanggal_foto: optionalDate("Tanggal foto", today),
     },
   ] as const;
 }
@@ -251,6 +253,7 @@ export function emptyDraft(today: string): LansiaDraft {
     nik: "",
     jenis_kelamin: "",
     tanggal_lahir: "",
+    agama: "",
     alamat: "",
     rt: "",
     patokan_rumah: "",

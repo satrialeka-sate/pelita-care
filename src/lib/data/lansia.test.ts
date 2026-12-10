@@ -8,11 +8,22 @@ const row = { id: "b1", kode: "PC-RW03-0001", nama_lengkap: "Siti Aminah", prior
 describe("getLansiaList (PRD 5.3)", () => {
   it("reads only list columns from v_lansia (usia computed by the view)", async () => {
     const { db, queries, callsOf } = fakeSupabase({ data: [row] });
-    await expect(getLansiaList(db)).resolves.toEqual([row]);
+    await expect(getLansiaList(db)).resolves.toEqual([{ ...row, foto_url: null }]);
     expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "select")[0][0]).toBe(
-      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap",
+      "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap, " +
+        "foto_path, foto_thumb_path, setuju_difoto",
     );
+  });
+
+  // Revisi 1 §3.1: the list shows each lansia's newest photo as a thumbnail.
+  it("signs the thumbnails of the listed lansia, without sending paths", async () => {
+    const { db } = fakeSupabase({
+      data: [{ ...row, foto_path: "b1/a.jpg", foto_thumb_path: "b1/a_t.jpg", setuju_difoto: true }],
+    });
+    const createSignedUrls = async () => ({ data: [{ path: "b1/a_t.jpg", signedUrl: "https://x/a", error: null }], error: null });
+    (db as unknown as { storage: unknown }).storage = { from: () => ({ createSignedUrls }) };
+    await expect(getLansiaList(db)).resolves.toEqual([{ ...row, setuju_difoto: true, foto_url: "https://x/a" }]);
   });
 
   it("shows only active lansia by default, sorted P1->P4, Belum dinilai, then name A-Z", async () => {
@@ -187,6 +198,7 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
   const lengkap = {
     jenis_kelamin: "P",
     tanggal_lahir: "1945-01-01",
+    agama: "islam",
     alamat: "Jl. Contoh 1",
     status_tinggal: "sendiri",
     tingkat_kondisi: "berat",
@@ -201,11 +213,13 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
     const { db, queries, callsOf } = fakeSupabase({ data: row });
     await expect(getLansiaRingkas(db, ID)).resolves.toEqual({
       id: ID, nama_lengkap: "Siti", nama_panggilan: null, rt: "05", rw: "03", prioritas: "P1", kurang: [],
+      foto_url: null,
     });
-    expect(queries[0].table).toBe("lansia");
+    expect(queries[0].table).toBe("v_lansia");
     expect(callsOf(0, "select")[0][0]).toBe(
-      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
-        "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan)",
+      "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, agama, alamat, " +
+        "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan), " +
+        "foto_path, foto_thumb_path, setuju_difoto",
     );
     expect(callsOf(0, "eq")).toEqual([["id", ID]]);
   });
@@ -217,7 +231,7 @@ describe("getLansiaRingkas (Data Tersimpan, PRD 5.6)", () => {
       alasan_prioritas: null, kontak_darurat: null,
     };
     const result = await getLansiaRingkas(fakeSupabase({ data: row }).db, ID);
-    expect(result?.kurang).toHaveLength(9);
+    expect(result?.kurang).toHaveLength(10);
     expect(result?.kurang[0]).toEqual({ label: "Jenis kelamin", langkah: 1 });
   });
 

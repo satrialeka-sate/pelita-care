@@ -8,6 +8,11 @@ import { LaporanForm, type LaporanFormProps } from "./laporan-form";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+// Canvas does not exist in jsdom; foto-olah has its own tests.
+vi.mock("@/lib/foto-olah", () => ({
+  olahFoto: async () => ({ ok: true, foto: { utama: new Blob(["u"]), thumb: new Blob(["t"]) } }),
+}));
+
 const ID = "d0000000-0000-4000-8000-000000000001";
 const PATH = `kunjungan/${ID}/c0000000-0000-4000-8000-000000000001.jpg`;
 
@@ -26,7 +31,15 @@ const laporan = (overrides: Partial<LaporanData> = {}): LaporanData => ({
   rekomendasi_prioritas: null,
   catatan_laporan: null,
   foto_url: null,
-  lansia: { id: "b0000000-0000-4000-8000-000000000001", nama_lengkap: "Siti Aminah", prioritas: "P1", setuju_difoto: true },
+  ada_foto: false,
+  galeriPenuh: null,
+  lansia: {
+    id: "b0000000-0000-4000-8000-000000000001",
+    nama_lengkap: "Siti Aminah",
+    prioritas: "P1",
+    setuju_difoto: true,
+    foto_url: null,
+  },
   relawan: ["Endah"],
   ...overrides,
 });
@@ -34,7 +47,7 @@ const laporan = (overrides: Partial<LaporanData> = {}): LaporanData => ({
 function setup(props: Partial<LaporanFormProps> = {}) {
   const action = vi.fn<LaporanFormProps["action"]>().mockResolvedValue({ ok: true, id: ID });
   const fotoActions = {
-    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: PATH, signedUrl: "https://x/up" }),
+    minta: vi.fn<FotoActions["minta"]>().mockResolvedValue({ ok: true, path: PATH, signedUrl: "https://x/up", thumbSignedUrl: "https://x/up-t" }),
     simpan: vi.fn<FotoActions["simpan"]>().mockResolvedValue({ ok: true }),
   };
   render(<LaporanForm laporan={laporan()} action={action} fotoActions={fotoActions} {...props} />);
@@ -63,6 +76,13 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
     setup({ laporan: laporan({ lansia: { ...laporan().lansia, prioritas: null } }) });
     expect(screen.getByText("Belum dinilai")).toBeInTheDocument();
     expect(screen.getByText("SA").className).toContain("bg-input");
+  });
+
+  it("shows the lansia's photo in the visit card (Revisi 1 §3.1)", () => {
+    setup({ laporan: laporan({ lansia: { ...laporan().lansia, foto_url: "https://x/thumb" } }) });
+    const img = screen.getByTestId("kunjungan-ringkas").querySelector("img");
+    expect(img).toHaveAttribute("src", "https://x/thumb");
+    expect(img).toHaveClass("size-14", "rounded-xl");
   });
 
   it("asks for the condition only when the lansia was met", async () => {
@@ -135,11 +155,11 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("uploads the chosen photo before sending", async () => {
     const put = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     const { action, fotoActions, user } = setup();
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Ditunda" }));
     await user.click(kirim());
     await waitFor(() => expect(action).toHaveBeenCalled());
-    expect(fotoActions.minta).toHaveBeenCalledWith(ID, "image/jpeg");
+    expect(fotoActions.minta).toHaveBeenCalledWith(ID);
     expect(fotoActions.simpan).toHaveBeenCalledWith(ID, PATH, "2026-11-18");
     expect(put).toHaveBeenCalledWith("https://x/up", expect.objectContaining({ method: "PUT" }));
   });
@@ -147,7 +167,7 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("stops when the photo upload fails", async () => {
     const { action, fotoActions, user } = setup();
     fotoActions.minta.mockResolvedValueOnce({ ok: false, error: "Foto hanya boleh diunggah bila lansia setuju difoto" });
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Foto hanya boleh diunggah bila lansia setuju difoto")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
@@ -159,16 +179,44 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("treats a crashing photo action as a failed upload", async () => {
     const { action, fotoActions, user } = setup();
     fotoActions.minta.mockRejectedValueOnce(new Error("offline"));
-    await user.upload(screen.getByLabelText(/ambil atau unggah foto/i), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
     await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
     expect(await screen.findByText("Foto gagal diunggah.")).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
   });
 
+  // Revisi 1 §6.1 no. 4: a report photo can push the oldest one out of the gallery.
+  it("warns before a photo pushes the oldest one out of a full gallery", async () => {
+    const { user } = setup({ laporan: laporan({ galeriPenuh: "2026-10-01" }) });
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    const sheet = await screen.findByRole("dialog", { name: "Galeri sudah penuh" });
+    expect(sheet).toHaveTextContent("Galeri sudah penuh (9 foto). Foto tanggal 1 Okt 2026 akan dihapus otomatis.");
+    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lanjutkan" }));
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toBeInTheDocument();
+  });
+
+  it("does not warn again once the report has its own photo", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    const { action, user } = setup({ laporan: laporan({ galeriPenuh: "2026-10-01" }) });
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lanjutkan" }));
+    await user.click(screen.getByRole("button", { name: "Simpan Draf" }));
+    await waitFor(() => expect(action).toHaveBeenCalled());
+    await user.upload(screen.getByLabelText("Galeri"), new File(["x"], "f.jpg", { type: "image/jpeg" }));
+    expect(await screen.findByRole("img", { name: "Pratinjau foto" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("explains why there is no photo without consent", () => {
     setup({ laporan: laporan({ lansia: { ...laporan().lansia, setuju_difoto: false } }) });
     expect(screen.getByText("Lansia tidak setuju difoto, jadi foto tidak bisa ditambahkan.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/ambil atau unggah foto/i)).toBeDisabled();
+    expect(screen.getByLabelText("Galeri")).toBeDisabled();
   });
 
   it("shows server errors and a connection message", async () => {
@@ -230,6 +278,13 @@ describe("LaporanForm (PRD 6.4, Figma 2.3)", () => {
   it("a sent report without a photo says so", () => {
     setup({ laporan: laporan({ status: "selesai", kehadiran: "ditunda" }) });
     expect(screen.getByText("Tidak ada foto.")).toBeInTheDocument();
+  });
+
+  // Revisi 1 §6.6: the report photo lives in the gallery and can be pushed out.
+  it("a sent report whose photo left the gallery says so", () => {
+    setup({ laporan: laporan({ status: "selesai", kehadiran: "ditunda", ada_foto: true }) });
+    expect(screen.getByText("Foto kunjungan sudah tidak ada di galeri.")).toBeInTheDocument();
+    expect(screen.queryByText("Tidak ada foto.")).not.toBeInTheDocument();
   });
 
   it("the back button returns to that day's schedule", () => {

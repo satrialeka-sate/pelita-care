@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { olahFoto, type FotoBaru } from "@/lib/foto-olah";
 import { emptyDraft, type LansiaDraft } from "@/lib/lansia-schema";
 import { STEPS, type StepProps } from "./steps";
 
@@ -12,7 +13,7 @@ const RELAWAN = [
 ];
 
 let latest: LansiaDraft;
-let latestFoto: File | null;
+let latestFoto: FotoBaru | null;
 
 /** Renders one step with real state, so typing and tapping update the draft. */
 function Harness({
@@ -27,7 +28,7 @@ function Harness({
   adaFoto?: boolean;
 }) {
   const [draft, setDraft] = useState<LansiaDraft>({ ...emptyDraft(TODAY), ...initial });
-  const [foto, setFoto] = useState<File | null>(null);
+  const [foto, setFoto] = useState<FotoBaru | null>(null);
   useEffect(() => {
     latest = draft;
     latestFoto = foto;
@@ -49,90 +50,143 @@ function Harness({
 }
 
 const jpeg = (size = 2000) => new File([new Uint8Array(size)], "foto.jpg", { type: "image/jpeg" });
+const OLAHAN: FotoBaru = { utama: new Blob(["u"], { type: "image/jpeg" }), thumb: new Blob(["t"], { type: "image/jpeg" }) };
 
-describe("step 8 · Foto Terakhir (PRD 8.10)", () => {
+// Canvas does not exist in jsdom; foto-olah has its own tests.
+vi.mock("@/lib/foto-olah", () => ({
+  olahFoto: vi.fn(async (file: File) =>
+    file.size > 20 * 1024 * 1024 ? { ok: false, error: "Ukuran foto maksimal 20 MB" } : { ok: true, foto: OLAHAN },
+  ),
+}));
+
+describe("step 1 · Foto Profil (Revisi 1 §6.5)", () => {
   beforeEach(() => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:preview"), revokeObjectURL: vi.fn() }));
   });
 
-  it("cannot pick a photo without consent to be photographed", () => {
-    render(<Harness step={8} />);
-    const card = screen.getByRole("group", { name: "Foto Terakhir" });
-    expect(card).toHaveTextContent("Opsional · foto bukan syarat menerima bantuan");
-    expect(within(card).getByLabelText(/Ambil atau unggah foto/)).toBeDisabled();
-    expect(card).toHaveTextContent("Centang “Setuju difoto” untuk menambahkan foto.");
+  const consent = () => screen.getByRole("checkbox", { name: "Lansia atau wali setuju difoto" });
+
+  it("comes first on step 1: an empty 120 px box, buttons off until consent is ticked", () => {
+    render(<Harness step={1} />);
+    const card = screen.getByRole("group", { name: "Foto Profil" });
+    expect(card.compareDocumentPosition(screen.getByLabelText("Nama Lengkap *"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(card).getByTestId("foto-kotak")).toHaveClass("size-30");
+    expect(within(card).getByLabelText("Ambil Foto")).toBeDisabled();
+    expect(within(card).getByLabelText("Galeri")).toBeDisabled();
+    expect(consent()).not.toBeChecked();
   });
 
-  it("picks a photo, previews it and dates it today", async () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    const input = screen.getByLabelText(/Ambil atau unggah foto/);
-    expect(input).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
-    await userEvent.upload(input, jpeg());
-    expect(latestFoto?.name).toBe("foto.jpg");
+  // The same field as "Setuju difoto" on step 8.
+  it("ticks consent to be photographed for the whole form and enables the buttons", async () => {
+    render(<Harness step={1} />);
+    await userEvent.click(consent());
+    expect(latest.setuju_difoto).toBe(true);
+    expect(screen.getByLabelText("Ambil Foto")).toBeEnabled();
+    expect(screen.getByLabelText("Ambil Foto")).toHaveAttribute("capture", "environment");
+    expect(screen.getByLabelText("Galeri")).not.toHaveAttribute("capture");
+  });
+
+  it("shows consent given on step 8", () => {
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    expect(consent()).toBeChecked();
+  });
+
+  it.each(["Ambil Foto", "Galeri"])("processes a photo from %s, previews it 120 px and dates it today", async (label) => {
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    const file = jpeg();
+    await userEvent.upload(screen.getByLabelText(label), file);
+    expect(olahFoto).toHaveBeenCalledWith(file);
+    expect(latestFoto).toBe(OLAHAN);
     expect(latest.tanggal_foto).toBe(TODAY);
-    expect(screen.getByRole("img", { name: "Pratinjau foto" })).toHaveAttribute("src", "blob:preview");
+    expect(URL.createObjectURL).toHaveBeenCalledWith(OLAHAN.thumb);
+    const preview = await screen.findByRole("img", { name: "Pratinjau foto" });
+    expect(preview).toHaveAttribute("src", "blob:preview");
+    expect(preview).toHaveClass("size-30", "rounded-2xl", "object-cover");
     expect(screen.getByLabelText("Tanggal Foto")).toHaveValue(TODAY);
   });
 
   it("keeps a date already set when picking a photo", async () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true, tanggal_foto: "2026-11-30" }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
+    render(<Harness step={1} initial={{ setuju_difoto: true, tanggal_foto: "2026-11-30" }} />);
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
     expect(latest.tanggal_foto).toBe("2026-11-30");
   });
 
+  it("replaces the photo with Ganti and removes it with Hapus", async () => {
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
+    const ganti = await screen.findByLabelText("Ganti");
+    expect(ganti).toHaveAttribute("accept", "image/*");
+    vi.mocked(olahFoto).mockClear();
+    await userEvent.upload(ganti, jpeg());
+    expect(olahFoto).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    expect(latestFoto).toBeNull();
+    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Galeri")).toBeEnabled();
+  });
+
   it("ignores a closed file picker (no file)", () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    fireEvent.change(screen.getByLabelText(/Ambil atau unggah foto/), { target: { files: [] } });
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    fireEvent.change(screen.getByLabelText("Galeri"), { target: { files: [] } });
     expect(latestFoto).toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("removes the chosen photo", async () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
-    await userEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
+  it("refuses a photo that cannot be processed, with a message", async () => {
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg(20 * 1024 * 1024 + 1));
     expect(latestFoto).toBeNull();
-    expect(screen.queryByRole("img", { name: "Pratinjau foto" })).not.toBeInTheDocument();
-  });
-
-  it("refuses a file that is too big, with a message", async () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg(5 * 1024 * 1024 + 1));
-    expect(latestFoto).toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent("Ukuran foto maksimal 5 MB");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ukuran foto maksimal 20 MB");
   });
 
   it("drops the chosen photo when consent is withdrawn", async () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
-    await userEvent.upload(screen.getByLabelText(/Ambil atau unggah foto/), jpeg());
-    await userEvent.click(screen.getByRole("checkbox", { name: "Setuju difoto" }));
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
+    await userEvent.click(consent());
     expect(latestFoto).toBeNull();
     expect(latest.setuju_difoto).toBe(false);
   });
 
-  it("says a photo is already stored when editing", () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true, tanggal_foto: "2026-11-30" }} adaFoto />);
-    expect(screen.getByRole("group", { name: "Foto Terakhir" })).toHaveTextContent(
-      "Sudah ada foto. Pilih foto baru untuk menggantinya.",
+  // Revisi 1 §6.5: a new photo joins the gallery, the old ones stay.
+  it("says a new photo joins the gallery when editing", () => {
+    render(<Harness step={1} initial={{ setuju_difoto: true }} adaFoto />);
+    expect(screen.getByRole("group", { name: "Foto Profil" })).toHaveTextContent(
+      "Foto baru akan ditambahkan ke galeri; foto lama tetap tersimpan.",
     );
-    expect(screen.getByLabelText("Tanggal Foto")).toHaveValue("2026-11-30");
   });
 
   it("hides the photo date while there is no photo", () => {
-    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
+    render(<Harness step={1} initial={{ setuju_difoto: true }} />);
     expect(screen.queryByLabelText("Tanggal Foto")).not.toBeInTheDocument();
   });
 
-  it("shows photo errors from the form", () => {
+  it("shows photo errors from the form", async () => {
     render(
       <Harness
-        step={8}
-        initial={{ setuju_difoto: true }}
-        errors={{ foto: "Foto gagal diunggah.", tanggal_foto: "Isi tanggal foto" }}
-        adaFoto
+        step={1}
+        initial={{ setuju_difoto: true, tanggal_foto: "" }}
+        errors={{ foto: "Data tersimpan, tapi foto gagal diunggah.", tanggal_foto: "Isi tanggal foto" }}
       />,
     );
-    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Foto gagal diunggah.", "Isi tanggal foto"]);
+    expect(screen.getByRole("alert")).toHaveTextContent("Data tersimpan, tapi foto gagal diunggah.");
+    await userEvent.upload(screen.getByLabelText("Galeri"), jpeg());
+    expect(await screen.findByText("Isi tanggal foto")).toBeInTheDocument();
+  });
+});
+
+describe("step 8 · no photo block any more (Revisi 1 §6.5)", () => {
+  it("keeps only the consent box for photos", () => {
+    render(<Harness step={8} />);
+    expect(screen.getByRole("checkbox", { name: "Setuju difoto" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Galeri")).not.toBeInTheDocument();
+    expect(screen.queryByText("Foto Terakhir")).not.toBeInTheDocument();
+  });
+
+  it("withdrawing consent here also drops a chosen photo", async () => {
+    render(<Harness step={8} initial={{ setuju_difoto: true }} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Setuju difoto" }));
+    expect(latest.setuju_difoto).toBe(false);
+    expect(latestFoto).toBeNull();
   });
 });
 
@@ -175,6 +229,22 @@ describe("step 1 · Identitas & Status", () => {
     expect(screen.getByLabelText("Usia")).toHaveValue("78 tahun");
     expect(screen.getByLabelText("Usia")).toHaveAttribute("readonly");
     expect(screen.getByLabelText("NIK KTP")).toHaveAttribute("inputmode", "numeric");
+  });
+
+  // #119: Agama after the age, the six recognised religions as chips.
+  it("picks Agama from the six recognised religions", async () => {
+    render(<Harness step={1} />);
+    const group = screen.getByRole("group", { name: "Agama" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Islam",
+      "Kristen",
+      "Katolik",
+      "Hindu",
+      "Buddha",
+      "Konghucu",
+    ]);
+    await userEvent.click(within(group).getByRole("button", { name: "Katolik" }));
+    expect(latest.agama).toBe("katolik");
   });
 
   it("leaves the age empty until a birth date is set", () => {

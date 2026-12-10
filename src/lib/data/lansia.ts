@@ -4,7 +4,9 @@ import { cekKelengkapan, type IsianKurang, type KelengkapanData } from "@/lib/ke
 import { PRIORITAS, type Prioritas } from "@/lib/options";
 import type { Db } from "@/lib/supabase/server";
 import { failIf } from "./errors";
+import { FOTO_COLUMNS, withFotoUrl, type WithFotoUrl } from "./foto";
 import { toSearchFilter } from "./search";
+import { isUuid } from "./uuid";
 
 type LansiaView = Database["public"]["Views"]["v_lansia"]["Row"];
 type KontakRow = Database["public"]["Tables"]["kontak_darurat"]["Row"];
@@ -21,10 +23,13 @@ export type LansiaFilter = {
   status?: StatusFilter;
 };
 
-const LIST_COLUMNS = "id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap" as const;
-export type LansiaListItem = Pick<
-  LansiaView,
-  "id" | "kode" | "nama_lengkap" | "nama_panggilan" | "usia" | "rt" | "prioritas" | "status" | "data_lengkap"
+const LIST_COLUMNS = `id, kode, nama_lengkap, nama_panggilan, usia, rt, prioritas, status, data_lengkap, ${FOTO_COLUMNS}` as const;
+export type LansiaListItem = WithFotoUrl<
+  Pick<
+    LansiaView,
+    | "id" | "kode" | "nama_lengkap" | "nama_panggilan" | "usia" | "rt" | "prioritas" | "status" | "data_lengkap"
+    | "foto_path" | "foto_thumb_path" | "setuju_difoto"
+  >
 >;
 
 /** Lansia cards for /database/lansia: P1 -> P4, Belum dinilai, then name A-Z (rule 8.6, Revisi 1 §5.5). */
@@ -43,7 +48,7 @@ export async function getLansiaList(db: Db, filter: LansiaFilter = {}): Promise<
     .order("prioritas", { ascending: true, nullsFirst: false })
     .order("nama_lengkap", { ascending: true });
   failIf(error, "Data lansia tidak dapat dimuat.");
-  return (data ?? []) as LansiaListItem[];
+  return withFotoUrl(db, data ?? []);
 }
 
 /** Number of active lansia with incomplete data, for the "Belum lengkap" chip. */
@@ -82,10 +87,6 @@ export async function countActiveByPrioritas(db: Db): Promise<Record<Prioritas, 
 
 export type LansiaDetail = LansiaView & { kontak: KontakRow[]; picNama: string | null };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ids come from the URL or the client; check them before querying. */
-export const isUuid = (id: string) => UUID.test(id);
 
 /** Full profile for /database/lansia/[id] (PRD 5.4), or null if not found. */
 export async function getLansiaDetail(db: Db, id: string): Promise<LansiaDetail | null> {
@@ -124,21 +125,24 @@ export type LansiaRingkasRow = {
   rt: string | null;
   rw: string;
   prioritas: string | null;
+  /** Signed thumbnail URL of the newest photo (Revisi 1 §3.1). */
+  foto_url: string | null;
   /** Empty fields of Revisi 1 §5.2, for the "belum lengkap" Data Tersimpan. */
   kurang: IsianKurang[];
 };
 
 const RINGKAS_COLUMNS =
-  "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, alamat, " +
-  "status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan)";
+  "id, nama_lengkap, nama_panggilan, rt, rw, prioritas, jenis_kelamin, tanggal_lahir, agama, alamat, " +
+  `status_tinggal, tingkat_kondisi, alasan_prioritas, kontak_darurat(urutan), ${FOTO_COLUMNS}`;
 
 /** Summary card of Data Tersimpan (PRD 5.6) and what is still missing (Revisi 1 §5.5). */
 export async function getLansiaRingkas(db: Db, id: string): Promise<LansiaRingkasRow | null> {
   if (!isUuid(id)) return null;
-  const { data, error } = await db.from("lansia").select(RINGKAS_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await db.from("v_lansia").select(RINGKAS_COLUMNS).eq("id", id).maybeSingle();
   failIf(error, "Data lansia tidak dapat dimuat.");
   if (!data) return null;
-  const row = data as unknown as Omit<LansiaRingkasRow, "kurang"> &
+  const row = data as unknown as Omit<LansiaRingkasRow, "kurang" | "foto_url"> &
+    Parameters<typeof withFotoUrl>[1][number] &
     Omit<KelengkapanData, "ada_kontak_1"> & { kontak_darurat: { urutan: number }[] | null };
   const { kurang } = cekKelengkapan({ ...row, ada_kontak_1: (row.kontak_darurat ?? []).some((k) => k.urutan === 1) });
   return {
@@ -149,5 +153,6 @@ export async function getLansiaRingkas(db: Db, id: string): Promise<LansiaRingka
     rw: row.rw,
     prioritas: row.prioritas,
     kurang,
+    foto_url: (await withFotoUrl(db, [row]))[0].foto_url,
   };
 }

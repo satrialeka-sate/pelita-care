@@ -2,12 +2,11 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-import { avatarColor } from "@/components/lansia/lansia-card";
+import { LansiaAvatar } from "@/components/lansia/lansia-avatar";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
-import { cn } from "@/components/ui/cn";
 import { TextInput } from "@/components/ui/input";
 import type { LansiaPilihan } from "@/lib/data/kunjungan";
-import { initials, rtLabel } from "@/lib/format";
+import { rtLabel } from "@/lib/format";
 
 const DEBOUNCE_MS = 300;
 
@@ -16,15 +15,7 @@ type Hasil = { status: "idle" } | { status: "ok"; items: LansiaPilihan[] } | { s
 function LansiaRow({ lansia }: { lansia: LansiaPilihan }) {
   return (
     <>
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-12 shrink-0 items-center justify-center rounded-full text-label",
-          avatarColor(lansia.prioritas),
-        )}
-      >
-        {initials(lansia.nama_lengkap)}
-      </span>
+      <LansiaAvatar nama={lansia.nama_lengkap} prioritas={lansia.prioritas} fotoUrl={lansia.foto_url} size="sm" />
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
         <span className="truncate text-h3 text-navy">{lansia.nama_lengkap}</span>
         <span className="text-body-s text-text-2">{`${lansia.kode} · ${rtLabel(lansia.rt)}`}</span>

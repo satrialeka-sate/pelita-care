@@ -3,11 +3,12 @@ import { jadwalSchema } from "@/lib/kunjungan-schema";
 import { firstErrors } from "@/lib/schema-utils";
 import type { Db } from "@/lib/supabase/server";
 import { DataError, failIf } from "./errors";
-import { isUuid } from "./lansia";
+import { FOTO_COLUMNS, withFotoUrl } from "./foto";
+import { isUuid } from "./uuid";
 import type { JadwalQuery } from "@/lib/jadwal-query";
 import { toSearchFilter } from "./search";
 
-export const PILIHAN_COLUMNS = "id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id" as const;
+export const PILIHAN_COLUMNS = `id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id, ${FOTO_COLUMNS}` as const;
 
 /** The lansia card in the schedule form (PRD 6.2). */
 export type LansiaPilihan = {
@@ -18,17 +19,29 @@ export type LansiaPilihan = {
   prioritas: string | null;
   patokan_rumah: string | null;
   pic_relawan_id: string | null;
+  /** Signed thumbnail URL of the newest photo (Revisi 1 §3.1). */
+  foto_url: string | null;
 };
 
 const LOAD_FAILED = "Data lansia tidak dapat dimuat.";
+
+type PilihanRow = Omit<LansiaPilihan, "foto_url"> & Parameters<typeof withFotoUrl>[1][number];
+
+/** Thumbnail URLs in place of the paths; consent is only needed for that. */
+async function pilihan(db: Db, rows: PilihanRow[]): Promise<LansiaPilihan[]> {
+  return (await withFotoUrl(db, rows)).map((row) => {
+    const { id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id, foto_url } = row;
+    return { id, kode, nama_lengkap, rt, prioritas, patokan_rumah, pic_relawan_id, foto_url };
+  });
+}
 const SEARCH_LIMIT = 8;
 
 /** One lansia for the form prefilled from ?lansia=<id>, or null. */
 export async function getLansiaPilihan(db: Db, id: string): Promise<LansiaPilihan | null> {
   if (!isUuid(id)) return null;
-  const { data, error } = await db.from("lansia").select(PILIHAN_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await db.from("v_lansia").select(PILIHAN_COLUMNS).eq("id", id).maybeSingle();
   failIf(error, LOAD_FAILED);
-  return data;
+  return data ? (await pilihan(db, [data]))[0] : null;
 }
 
 /** Active lansia matching name, nickname, kode or RT: P1 first, then A-Z. */
@@ -36,7 +49,7 @@ export async function cariLansia(db: Db, text: string): Promise<LansiaPilihan[]>
   const filter = toSearchFilter(text);
   if (!filter) return [];
   const { data, error } = await db
-    .from("lansia")
+    .from("v_lansia")
     .select(PILIHAN_COLUMNS)
     .eq("status", "aktif")
     .or(filter)
@@ -44,7 +57,7 @@ export async function cariLansia(db: Db, text: string): Promise<LansiaPilihan[]>
     .order("nama_lengkap", { ascending: true })
     .limit(SEARCH_LIMIT);
   failIf(error, LOAD_FAILED);
-  return data ?? [];
+  return pilihan(db, data ?? []);
 }
 
 export type SimpanJadwalResult =

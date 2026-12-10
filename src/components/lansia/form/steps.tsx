@@ -6,12 +6,13 @@ import { CheckboxCard } from "@/components/ui/checkbox-card";
 import { DateInput, ReadonlyInput, SelectInput, TextareaInput, TextInput } from "@/components/ui/input";
 import type { RelawanOption } from "@/lib/data/relawan";
 import { hitungUsia } from "@/lib/format";
+import type { FotoBaru } from "@/lib/foto-olah";
 import type { LansiaDraft } from "@/lib/lansia-schema";
 import * as O from "@/lib/options";
 import { saranPrioritas } from "@/lib/saran-prioritas";
 import { ChipGroup, MultiChipGroup, OptionGroup } from "./choice-groups";
 import { FormCard } from "./form-card";
-import { FotoField } from "./foto-field";
+import { FotoProfil } from "./foto-profil";
 
 export type StepProps = {
   draft: LansiaDraft;
@@ -20,8 +21,8 @@ export type StepProps = {
   today: string;
   relawan: readonly RelawanOption[];
   /** Photo chosen in step 8; uploaded after the data is saved. */
-  foto: File | null;
-  setFoto: (file: File | null) => void;
+  foto: FotoBaru | null;
+  setFoto: (file: FotoBaru | null) => void;
   /** A photo is already stored (edit form). */
   adaFoto: boolean;
 };
@@ -49,9 +50,25 @@ const PICK = "Pilih";
 // ------------------------------------------------------------- step 1
 
 function Identitas(props: StepProps) {
-  const usia = hitungUsia(props.draft.tanggal_lahir, props.today);
+  const { draft, set } = props;
+  const usia = hitungUsia(draft.tanggal_lahir, props.today);
   return (
     <>
+      <FotoProfil
+        foto={props.foto}
+        onFoto={(foto) => {
+          props.setFoto(foto);
+          if (foto && !draft.tanggal_foto) set("tanggal_foto", props.today);
+        }}
+        setuju={draft.setuju_difoto}
+        onSetuju={(v) => {
+          set("setuju_difoto", v);
+          if (!v) props.setFoto(null);
+        }}
+        adaFoto={props.adaFoto}
+        error={props.errors.foto}
+        dateField={<DateInput label="Tanggal Foto" max={props.today} {...bind(props, "tanggal_foto")} />}
+      />
       <FormCard>
         <DateInput label="Tanggal Pendataan" max={props.today} {...bind(props, "tanggal_pendataan")} />
         <ChipGroup label="Status" options={O.STATUS_LANSIA} {...choice(props, "status")} />
@@ -75,6 +92,7 @@ function Identitas(props: StepProps) {
           </div>
           <p className="text-body-s text-muted">Usia terisi otomatis.</p>
         </div>
+        <ChipGroup label="Agama" options={O.AGAMA} {...choice(props, "agama")} />
       </FormCard>
     </>
   );
@@ -454,17 +472,6 @@ function Persetujuan(props: StepProps) {
           {...bind(props, "pemberi_persetujuan")}
         />
       </FormCard>
-      <FotoField
-        file={props.foto}
-        disabled={!draft.setuju_difoto}
-        adaFoto={props.adaFoto}
-        error={errors.foto}
-        onChange={(file) => {
-          props.setFoto(file);
-          if (file && !draft.tanggal_foto) set("tanggal_foto", props.today);
-        }}
-        dateField={<DateInput label="Tanggal Foto" max={props.today} {...bind(props, "tanggal_foto")} />}
-      />
       <Ringkasan {...props} />
     </>
   );

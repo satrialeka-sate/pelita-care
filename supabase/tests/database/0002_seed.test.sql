@@ -44,7 +44,7 @@ select ok(
   'every seeded phone number starts with 0800 (not a mobile prefix)'
 );
 select is(
-  (select count(*)::int from lansia where foto_path is not null), 0,
+  (select count(*)::int from foto_lansia), 0,
   'no photos in the seed (photos only with real consent)'
 );
 

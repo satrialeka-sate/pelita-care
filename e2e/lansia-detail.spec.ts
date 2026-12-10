@@ -11,8 +11,8 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Detail Lansia" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Siti Aminah" })).toBeVisible();
     await expect(page.getByText("PC-RW03-0001 · didata")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Telepon Kontak Darurat" })).toHaveAttribute("href", "tel:080022220001");
-    await expect(page.getByRole("link", { name: "Jadwalkan Kunjungan" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /^Telepon kontak darurat/ })).toHaveAttribute("href", "tel:080022220001");
+    await expect(page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ })).toHaveAttribute(
       "href",
       "/kunjungan/baru?lansia=b0000000-0000-4000-8000-000000000001",
     );
@@ -21,10 +21,51 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(prioritas).toContainText("Rina Kartika");
   });
 
+  // #118: KTP-style photo box (150 × 120) left of the name, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`the profile photo sits left of the name at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      // boundingBox() does not wait; the photo streams in after the name.
+      const fotoBox = page.getByTestId("hero-foto");
+      const namaBox = page.getByRole("heading", { level: 2, name: "Siti Aminah" });
+      await expect(fotoBox).toBeVisible();
+      await expect(namaBox).toBeVisible();
+      const foto = (await fotoBox.boundingBox())!;
+      const nama = (await namaBox.boundingBox())!;
+      expect(foto.width).toBe(150);
+      expect(foto.height).toBe(120);
+      expect(foto.x + foto.width).toBeLessThan(nama.x);
+      expect(nama.y).toBeGreaterThanOrEqual(foto.y);
+      expect(nama.y).toBeLessThan(foto.y + foto.height);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+
+  // Revisi 1 §4: equal width, one-line labels, at 390 and 360 px.
+  for (const width of [390, 360]) {
+    test(`Telepon and Kunjungi sit side by side at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(SITI);
+      const teleponLink = page.getByRole("link", { name: /^Telepon kontak darurat/ });
+      const kunjungiLink = page.getByRole("link", { name: /^Jadwalkan kunjungan untuk/ });
+      await expect(teleponLink).toBeVisible();
+      await expect(kunjungiLink).toBeVisible();
+      const telepon = await teleponLink.boundingBox();
+      const kunjungi = await kunjungiLink.boundingBox();
+      expect(telepon!.y).toBe(kunjungi!.y);
+      expect(telepon!.width).toBe(kunjungi!.width);
+      for (const box of [telepon!, kunjungi!]) expect(box.height).toBe(56);
+      const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+
   test("shows the eight groups in PRD order", async ({ page }) => {
     await page.goto(SITI);
     // allTextContents() does not wait for streamed content
-    await expect(page.getByRole("heading", { level: 2, name: "Foto Terakhir" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Foto", exact: true })).toBeVisible();
     const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
     expect(headings.slice(1)).toEqual([
       "Prioritas Pelayanan",
@@ -35,7 +76,7 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
       "Kebutuhan",
       "Ekonomi & Bantuan",
       "Catatan Terbatas",
-      "Foto Terakhir",
+      "Foto",
     ]);
   });
 
@@ -56,7 +97,7 @@ test.describe("Detail Lansia (PRD 5.4)", () => {
     await expect(kebutuhan).toContainText("Makan siang setiap hari");
     const ekonomi = page.getByRole("region", { name: "Ekonomi & Bantuan" });
     await expect(ekonomi).toContainText("< Rp1 juta");
-    await expect(page.getByText("Belum ada foto")).toBeVisible();
+    await expect(page.getByTestId("hero-foto")).toContainText("Belum ada izin foto");
   });
 
   test("non-P1 priority card is not pink", async ({ page }) => {

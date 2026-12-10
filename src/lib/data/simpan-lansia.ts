@@ -3,7 +3,7 @@ import { firstErrors, lansiaSchema } from "@/lib/lansia-schema";
 import type { Db } from "@/lib/supabase/server";
 import { DataError } from "./errors";
 import { hapusFotoTanpaPersetujuan } from "./foto";
-import { isUuid } from "./lansia";
+import { isUuid } from "./uuid";
 
 export type SimpanResult =
   | { ok: true; id: string; kode: string }

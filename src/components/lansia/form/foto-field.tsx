@@ -1,67 +1,33 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
-import { Camera } from "lucide-react";
+"use client";
+
+import type { ReactNode } from "react";
+import { Camera, Images } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkFoto, FOTO_ACCEPT } from "@/lib/foto-rules";
+import type { FotoBaru } from "@/lib/foto-olah";
+import { FotoSumber, useOlahFoto, usePreview } from "../foto-sumber";
 import { FormCard } from "./form-card";
 
 type FotoFieldProps = {
-  file: File | null;
-  onChange: (file: File | null) => void;
+  file: FotoBaru | null;
+  onChange: (file: FotoBaru | null) => void;
   /** PRD 8.10: no consent to be photographed -> no photo. */
   disabled: boolean;
-  /** A photo is already stored (edit form). */
+  /** A photo is already stored. */
   adaFoto: boolean;
   error?: string;
-  /** The Tanggal Foto input, shown once there is a photo. */
-  dateField?: ReactNode;
-  title?: string;
-  subtitle?: string;
+  title: string;
+  subtitle: string;
   /** Shown while disabled (no consent). */
-  disabledNote?: string;
+  disabledNote: string;
   /** Extra fields below the photo, e.g. a note (visit report). */
   children?: ReactNode;
 };
 
-/** Object URL for a local preview, released when the file changes. */
-function usePreview(file: File | null) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL only exists in the browser
-    setUrl(objectUrl);
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-      setUrl(null);
-    };
-  }, [file]);
-  return url;
-}
-
-/** Foto Terakhir (Figma 1.6 step 8): optional, never a condition for help. */
-export function FotoField({
-  file,
-  onChange,
-  disabled,
-  adaFoto,
-  error,
-  dateField,
-  title = "Foto Terakhir",
-  subtitle = "Opsional · foto bukan syarat menerima bantuan",
-  disabledNote = "Centang “Setuju difoto” untuk menambahkan foto.",
-  children,
-}: FotoFieldProps) {
-  const inputId = useId();
-  const [invalid, setInvalid] = useState<string | null>(null);
+/** Photo of the visit report: optional, never a condition for help. */
+export function FotoField({ file, onChange, disabled, adaFoto, error, title, subtitle, disabledNote, children }: FotoFieldProps) {
   const preview = usePreview(file);
+  const { busy, error: invalid, pick } = useOlahFoto(onChange);
   const message = invalid ?? error;
-
-  const pick = (picked: File | undefined) => {
-    if (!picked) return;
-    const problem = checkFoto(picked);
-    setInvalid(problem);
-    if (!problem) onChange(picked);
-  };
 
   return (
     <FormCard icon={Camera} title={title} subtitle={subtitle}>
@@ -76,32 +42,35 @@ export function FotoField({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt="Pratinjau foto" className="size-24 rounded-xl object-cover" />
           <div className="flex min-w-0 flex-col gap-2">
-            <p className="truncate text-body-s text-text">{file.name}</p>
+            <p className="text-body-s text-text">Foto siap disimpan</p>
             <Button variant="ghost" className="min-h-12 justify-start px-0" onClick={() => onChange(null)}>
               Hapus foto
             </Button>
           </div>
         </div>
       ) : (
-        <label
-          htmlFor={inputId}
-          className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary px-4 text-center has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary"
-        >
-          <Camera aria-hidden className="size-7 text-primary" />
-          <span className="text-body-l text-primary">Ambil atau unggah foto</span>
-          <span className="text-caption text-text-2">JPG, PNG, atau WebP, maks. 5 MB</span>
-          <input
-            id={inputId}
-            type="file"
-            accept={FOTO_ACCEPT}
-            disabled={disabled}
-            className="sr-only"
-            onChange={(e) => {
-              pick(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-primary p-4">
+          <p className="text-center text-caption text-text-2" aria-live="polite">
+            {busy ? "Mengolah foto…" : "Foto dikecilkan otomatis sebelum diunggah"}
+          </p>
+          <div className="flex gap-3">
+            <FotoSumber
+              label="Ambil Foto"
+              icon={<Camera aria-hidden className="size-5" />}
+              capture
+              disabled={disabled || busy}
+              onPick={pick}
+              className="flex-1"
+            />
+            <FotoSumber
+              label="Galeri"
+              icon={<Images aria-hidden className="size-5" />}
+              disabled={disabled || busy}
+              onPick={pick}
+              className="flex-1"
+            />
+          </div>
+        </div>
       )}
 
       {message && (
@@ -109,7 +78,6 @@ export function FotoField({
           {message}
         </p>
       )}
-      {!disabled && (file || adaFoto) && dateField}
       {children}
     </FormCard>
   );

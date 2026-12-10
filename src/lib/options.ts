@@ -34,6 +34,19 @@ export const JENIS_KELAMIN = [
   { value: "P", label: "Perempuan" },
 ] as const satisfies readonly Option[];
 
+/**
+ * #119 (client, 8 Dec 2026): only the six religions recognised in Indonesia.
+ * Must match the CHECK on lansia.agama.
+ */
+export const AGAMA = [
+  { value: "islam", label: "Islam" },
+  { value: "kristen", label: "Kristen" },
+  { value: "katolik", label: "Katolik" },
+  { value: "hindu", label: "Hindu" },
+  { value: "buddha", label: "Buddha" },
+  { value: "konghucu", label: "Konghucu" },
+] as const satisfies readonly Option[];
+
 export const TINGKAT_KONDISI = [
   { value: "ringan", label: "Ringan", description: "Mandiri, keluhan ringan." },
   { value: "sedang", label: "Sedang", description: "Perlu pendampingan sebagian." },
@@ -53,6 +66,22 @@ export const STATUS_TINGGAL = [
   { value: "keluarga", label: "Bersama keluarga", description: "Dengan anak, cucu, atau kerabat." },
   { value: "lainnya", label: "Lainnya", description: "Misalnya dengan pendamping." },
 ] as const satisfies readonly Option[];
+
+/** The six needs of a lansia (butuh_* columns), in PRD order (Revisi 1 §7.5). */
+export const KEBUTUHAN_LANSIA = [
+  { value: "kesehatan", label: "Kesehatan/obat" },
+  { value: "pendampingan", label: "Pendampingan" },
+  { value: "pangan", label: "Pangan" },
+  { value: "sosial", label: "Sosial/emosional" },
+  { value: "transportasi", label: "Transportasi" },
+  { value: "rumah", label: "Rumah/lingkungan" },
+] as const satisfies readonly Option[];
+
+/**
+ * Usulan (Revisi 1 §7.6), belum dikonfirmasi klien: from 15 days without a
+ * visit a lansia turns yellow, after 30 days red.
+ */
+export const BATAS_KUNJUNGAN = { kuning: 15, merah: 30 } as const;
 
 /** Usulan: daftar faskes belum diberikan klien. */
 export const FASKES_RUJUKAN = [

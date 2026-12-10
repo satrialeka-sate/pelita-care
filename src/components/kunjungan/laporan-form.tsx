@@ -4,19 +4,20 @@ import { Activity, Camera, ClipboardCheck, Gift, Heart, Star, UserRound } from "
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { avatarColor } from "@/components/lansia/lansia-card";
+import { LansiaAvatar } from "@/components/lansia/lansia-avatar";
 import { ChipGroup, MultiChipGroup, OptionGroup } from "@/components/lansia/form/choice-groups";
 import { FormCard } from "@/components/lansia/form/form-card";
 import { FotoField } from "@/components/lansia/form/foto-field";
+import { PeringatanPenuh } from "@/components/lansia/galeri/tambah-foto";
 import { ActionBar } from "@/components/ui/action-bar";
 import { BackLink } from "@/components/ui/back-link";
 import { BadgePrioritas } from "@/components/ui/badge-prioritas";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { CheckboxCard } from "@/components/ui/checkbox-card";
-import { cn } from "@/components/ui/cn";
 import { TextareaInput, TextInput } from "@/components/ui/input";
 import type { LaporanData, SimpanLaporanResult } from "@/lib/data/laporan";
-import { formatJam, initials } from "@/lib/format";
+import { formatJam, formatTanggal } from "@/lib/format";
+import type { FotoBaru } from "@/lib/foto-olah";
 import { uploadFoto, type FotoActions } from "@/lib/foto-upload";
 import { jadwalHref, tanggalLengkap } from "@/lib/jadwal-query";
 import { emptyLaporan, laporanSchema, type LaporanDraft } from "@/lib/laporan-schema";
@@ -41,12 +42,12 @@ const FOTO_FAILED = "Foto gagal diunggah.";
 function KunjunganRingkas({ laporan }: { laporan: LaporanData }) {
   return (
     <div data-testid="kunjungan-ringkas" className="flex items-center gap-4 rounded-3xl bg-surface p-4 shadow-sm">
-      <span
-        aria-hidden
-        className={cn("flex size-14 shrink-0 items-center justify-center rounded-full text-label", avatarColor(laporan.lansia.prioritas))}
-      >
-        {initials(laporan.lansia.nama_lengkap)}
-      </span>
+      <LansiaAvatar
+        nama={laporan.lansia.nama_lengkap}
+        prioritas={laporan.lansia.prioritas}
+        fotoUrl={laporan.lansia.foto_url}
+        size="md"
+      />
       <div className="flex min-w-0 flex-col items-start gap-1">
         <h2 className="truncate text-h3 text-navy">{laporan.lansia.nama_lengkap}</h2>
         <p className="text-body-s text-text-2">{`${tanggalLengkap(laporan.tanggal)} · ${formatJam(laporan.jam)}`}</p>
@@ -69,8 +70,10 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<"draf" | "kirim" | null>(null);
   const [saved, setSaved] = useState(false);
-  const [foto, setFoto] = useState<File | null>(null);
+  const [foto, setFoto] = useState<FotoBaru | null>(null);
   const [adaFoto, setAdaFoto] = useState(laporan.foto_url !== null);
+  /** A picked photo waiting for the full-gallery warning (Revisi 1 §6.1 no. 4). */
+  const [tertunda, setTertunda] = useState<FotoBaru | null>(null);
   const [focusError, setFocusError] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -95,7 +98,7 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
     setFocusError(true);
   };
 
-  const upload = async (file: File) => {
+  const upload = async (file: FotoBaru) => {
     try {
       return await uploadFoto(fotoActions, laporan.id, file, laporan.tanggal);
     } catch {
@@ -255,7 +258,9 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={laporan.foto_url} alt="Foto kunjungan" className="w-full rounded-2xl object-cover" />
                 ) : (
-                  <p className="text-body-s text-text-2">Tidak ada foto.</p>
+                  <p className="text-body-s text-text-2">
+                    {laporan.ada_foto ? "Foto kunjungan sudah tidak ada di galeri." : "Tidak ada foto."}
+                  </p>
                 )}
                 <TextareaInput label="Catatan kunjungan" value={draft.catatan_laporan} readOnly />
               </FormCard>
@@ -265,6 +270,7 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
                 subtitle="Foto opsional, 1 foto"
                 file={foto}
                 onChange={(f) => {
+                  if (f && laporan.galeriPenuh && !adaFoto) return setTertunda(f);
                   setFoto(f);
                   setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== "foto")));
                 }}
@@ -281,6 +287,16 @@ export function LaporanForm({ laporan, action, fotoActions }: LaporanFormProps) 
                   onChange={(e) => set("catatan_laporan", e.target.value)}
                 />
               </FotoField>
+            )}
+            {tertunda && (
+              <PeringatanPenuh
+                tanggal={formatTanggal(laporan.galeriPenuh)}
+                onLanjut={() => {
+                  setFoto(tertunda);
+                  setTertunda(null);
+                }}
+                onBatal={() => setTertunda(null)}
+              />
             )}
           </fieldset>
         </div>

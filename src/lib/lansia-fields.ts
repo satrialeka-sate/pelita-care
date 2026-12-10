@@ -45,6 +45,8 @@ const FIELDS = [
   { no: 7, label: "Jenis Kelamin", step: 1, source: col("jenis_kelamin"), options: O.JENIS_KELAMIN },
   { no: 8, label: "Tanggal Lahir", step: 1, source: col("tanggal_lahir") },
   { no: 9, label: "Usia", step: 1, source: col("usia") },
+  // Added by the client on 8 Dec 2026 (#119): not in the original spreadsheet.
+  { no: null, label: "Agama", step: 1, source: col("agama"), options: O.AGAMA },
   { no: 10, label: "Alamat Lengkap", step: 2, source: col("alamat") },
   { no: 11, label: "RT", step: 2, source: col("rt"), options: O.RT },
   { no: 12, label: "RW", step: 2, source: col("rw") },
@@ -96,8 +98,9 @@ export const LANSIA_FIELDS: readonly LansiaField[] = FIELDS;
 // in the form, the detail page or the export.
 type Source = (typeof FIELDS)[number]["source"];
 type CoveredColumn = Extract<Source, { kind: "column" }>["column"] | Extract<Source, { kind: "need" }>["flag" | "note"];
-// data_lengkap is derived by v_lansia from other columns (Revisi 1 §5.2).
-type Bookkeeping = "id" | "created_at" | "updated_at" | "data_lengkap";
+// data_lengkap is derived by v_lansia (Revisi 1 §5.2); foto_thumb_path is the
+// profile photo's thumbnail (#122).
+type Bookkeeping = "id" | "created_at" | "updated_at" | "data_lengkap" | "foto_thumb_path";
 type Uncovered = Exclude<LansiaColumn, CoveredColumn | Bookkeeping>;
 type AssertNone<T extends never> = T;
 /** Fails type checking (naming the column) if a lansia column is missing. */

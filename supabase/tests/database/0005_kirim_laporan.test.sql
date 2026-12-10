@@ -52,7 +52,7 @@ select results_eq(
   'a draft stores the report and keeps the status'
 );
 select results_eq(
-  $$ select foto_path is null, lansia_id from kunjungan where id = (select id from v) $$,
+  $$ select not exists (select 1 from foto_lansia f where f.kunjungan_id = k.id), lansia_id from kunjungan k where id = (select id from v) $$,
   $$ values (true, 'b0000000-0000-4000-8000-000000000002'::uuid) $$,
   'status, foto_path and lansia_id in the payload are ignored [OWASP A04]'
 );

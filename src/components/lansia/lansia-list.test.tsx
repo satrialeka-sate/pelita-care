@@ -20,6 +20,7 @@ const siti = {
   prioritas: "P1",
   status: "aktif",
   data_lengkap: true,
+  foto_url: null,
 } as const;
 
 describe("LansiaCard (PRD 5.3)", () => {
@@ -41,6 +42,14 @@ describe("LansiaCard (PRD 5.3)", () => {
     const avatar = screen.getByText("SA");
     expect(avatar).toHaveAttribute("aria-hidden", "true");
     expect(avatar.className).toContain("bg-p3-bg");
+  });
+
+  // Revisi 1 §3.1: the newest photo, square; the name is written next to it.
+  it("shows the photo thumbnail instead of the initials", () => {
+    const { container } = render(<LansiaCard lansia={{ ...siti, foto_url: "https://x/thumb" }} />);
+    expect(container.querySelector("img")).toHaveAttribute("src", "https://x/thumb");
+    expect(container.querySelector("img")).toHaveAttribute("alt", "");
+    expect(screen.queryByText("SA")).not.toBeInTheDocument();
   });
 
   it("drops the nickname part when there is none", () => {
