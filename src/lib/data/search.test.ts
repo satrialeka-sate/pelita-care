@@ -15,12 +15,15 @@ describe("toSearchFilter (PRD 5.3: nama, panggilan, kode, RT)", () => {
     ["rt03", "03"],
     ["3", "03"],
     ["08", "08"],
+    ["9", "09"],
+    ["RT 10", "10"],
+    ["rt010", "10"],
   ])("also matches the RT for %s", (input, rt) => {
     expect(conditions(toSearchFilter(input))).toContain(`rt.eq.${rt}`);
   });
 
-  it("does not treat out-of-range numbers as an RT (boundary: 9, 0)", () => {
-    expect(conditions(toSearchFilter("9"))).not.toContain("rt.eq.09");
+  it("does not treat out-of-range numbers as an RT (boundary: 11, 0)", () => {
+    expect(conditions(toSearchFilter("11"))).not.toContain("rt.eq.11");
     expect(conditions(toSearchFilter("0"))).not.toContain("rt.eq.00");
   });
 

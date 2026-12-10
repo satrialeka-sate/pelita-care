@@ -30,7 +30,7 @@ describe("option lists that mirror database CHECK constraints", () => {
     // #119: only the six religions recognised in Indonesia (client decision).
     ["AGAMA", options.AGAMA, ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu"]],
     ["TINGKAT_KONDISI", options.TINGKAT_KONDISI, ["ringan", "sedang", "berat"]],
-    ["RT", options.RT, ["01", "02", "03", "04", "05", "06", "07", "08"]],
+    ["RT", options.RT, ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]],
   ] as const)("%s matches the database", (_, list, expected) => {
     expect(values(list)).toEqual(expected);
   });

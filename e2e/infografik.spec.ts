@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { RT } from "../src/lib/options";
 
 // Seed (supabase/seed.sql): 7 active lansia, P1 x2, P2 x1, one living alone.
 // Read-only: rows written by the writes project run afterwards.
@@ -13,8 +14,21 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     await expect(a.getByRole("link", { name: /Total lansia/ })).toContainText("7");
     await expect(a).toContainText("P1: 2 · P2: 1");
     const b = page.getByRole("region", { name: "Di RT mana lansia kita?" });
-    await expect(b.getByRole("link", { name: /^RT 0\d: \d+ lansia$/ })).toHaveCount(8);
-    await expect(b.locator("[data-titik]")).toHaveCount(7);
+    await expect(b.getByRole("link", { name: /^RT \d\d: \d+ lansia$/ })).toHaveCount(RT.length);
+    // #133: charts. The priority donut adds up to the 7 active lansia of the seed.
+    const donut = page.getByRole("region", { name: "Seberapa mendesak keadaan mereka?" });
+    await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toContainText("7");
+    await donut.getByRole("button", { name: /^P1 Sangat Tinggi:/ }).click();
+    await expect(donut.getByRole("status")).toContainText(/lansia \(\d+%\)/);
+    // #135: "Lihat tabel" flips the card over to its table.
+    await donut.getByRole("button", { name: "Lihat tabel" }).click();
+    expect(await donut.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect(donut.getByRole("table", { name: "Prioritas lansia" })).toBeVisible();
+    await expect(donut.getByRole("button", { name: "Lihat grafik" })).not.toHaveAttribute("aria-disabled");
+    await donut.getByRole("button", { name: "Lihat grafik" }).click();
+    await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Berapa usia mereka?" }).locator("[data-kolom]")).toHaveCount(4);
+    await expect(page.getByRole("region", { name: "Perempuan atau laki-laki?" }).getByRole("list")).toContainText("Perempuan");
     const c = page.getByRole("region", { name: "Apa yang paling dibutuhkan?" });
     await expect(c.getByRole("listitem").first()).toContainText("Kesehatan/obat3");
     // Only aggregates: no names from the seed appear on the page.

@@ -174,7 +174,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            "v_kebutuhan": {
+            "v_demografi_lansia": {
+                  Row: {
+                    "dimensi": string | null,"jumlah": number | null,"kategori": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_kebutuhan": {
                   Row: {
                     "jumlah": number | null,"kebutuhan": string | null
                   }
