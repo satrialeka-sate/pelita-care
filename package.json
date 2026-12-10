@@ -16,7 +16,7 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.10",
+    "@hookform/resolvers": "^7.0.12",
     "@supabase/supabase-js": "^2.120.0",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.85.0",
