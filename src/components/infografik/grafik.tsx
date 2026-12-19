@@ -409,7 +409,9 @@ export function KolomUsia({ kelompok }: { kelompok: Bagian[] }) {
           <div className="flex h-20 w-full items-end justify-center border-b border-border">
             <div data-kolom={k.key} className="w-5 rounded-t-[4px] bg-primary" style={{ height: `${k.persen}%` }} />
           </div>
-          <span className="text-body-s text-text-2">{k.label}</span>
+          <span data-label-usia className="text-body-s whitespace-nowrap text-text-2">
+            {k.label}
+          </span>
         </div>
       ))}
     </div>
@@ -433,8 +435,8 @@ export function PieJenisKelamin({ bagian }: { bagian: Bagian[] }) {
   const ada = bagian.filter((b) => b.jumlah > 0);
   let mulai = 0;
   return (
-    <div className="flex items-center gap-3">
-      <svg role="img" aria-label={`Diagram lingkaran jenis kelamin: ${ringkas(bagian)}`} viewBox="0 0 100 100" className="size-16 shrink-0">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3">
+      <svg role="img" aria-label={`Diagram lingkaran jenis kelamin: ${ringkas(bagian)}`} viewBox="0 0 100 100" className="size-20 shrink-0">
         {ada.length === 1 ? (
           <circle data-irisan={ada[0].key} cx="50" cy="50" r="46" fill={WARNA_JK[ada[0].key]} />
         ) : (
@@ -448,7 +450,7 @@ export function PieJenisKelamin({ bagian }: { bagian: Bagian[] }) {
       </svg>
       <ul aria-label="Jenis kelamin" className="flex flex-col gap-1">
         {bagian.map((b) => (
-          <li key={b.key} className="flex items-center gap-1.5 text-body-s text-text">
+          <li key={b.key} className="flex items-center gap-1.5 text-body-s whitespace-nowrap text-text">
             <span aria-hidden className="size-3 shrink-0 rounded-[3px]" style={{ background: WARNA_JK[b.key] }} />
             <span>
               {b.label}: <b className="text-navy tabular-nums">{b.jumlah}</b>

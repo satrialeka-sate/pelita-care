@@ -92,16 +92,19 @@ const JUDUL_UBIN = "text-body-s text-text-2";
 function KartuAngka({ total, usia, jenisKelamin }: Pick<InfografikLansiaProps, "usia" | "jenisKelamin"> & { total: number }) {
   return (
     <Kartu judul="Berapa lansia yang kita layani?">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Link href={lansiaListHref({})} className={cn(UBIN, "focus-visible:outline-2 focus-visible:outline-primary")}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Link
+          href={lansiaListHref({})}
+          className={cn(UBIN, "items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-primary")}
+        >
           <span className={cn(ANGKA, "text-navy")}>{total}</span>
           <span className={JUDUL_UBIN}>Total lansia</span>
         </Link>
-        <div className={cn(UBIN, "justify-between")}>
+        <div className={UBIN}>
           <span className={JUDUL_UBIN}>Jenis kelamin</span>
           <PieJenisKelamin bagian={jenisKelamin.bagian} />
         </div>
-        <div className={cn(UBIN, "col-span-2 sm:col-span-1")}>
+        <div className={cn(UBIN, "col-span-2")}>
           <span className={JUDUL_UBIN}>Kelompok usia</span>
           <KolomUsia kelompok={usia.kelompok} />
         </div>
