@@ -278,14 +278,15 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
       expect([...segmen].map((s) => s.textContent)).toEqual(["19", ""]);
     });
 
-    it("stacks the RW total into a pyramid, oldest on top, widths relative to the largest band", () => {
+    it("stacks the RW total into a tidy triangle, oldest band on top, the counts written beside it (#140)", () => {
       render(<InfografikLansia {...props()} />);
       const piramida = within(usia()).getByRole("img", { name: "Piramida usia RW 03: 90+ th 0, 80–89 th 1, 70–79 th 3, 60–69 th 0" });
-      expect([...piramida.querySelectorAll<HTMLElement>("[data-piramida]")].map((p) => [p.getAttribute("data-piramida"), p.style.width])).toEqual([
-        ["90+", "0%"],
-        ["80-89", "33%"],
-        ["70-79", "100%"],
-        ["60-69", "0%"],
+      // Four slices of one triangle, the same height each: the shape stays a triangle whatever the counts.
+      expect([...piramida.querySelectorAll("[data-piramida]")].map((p) => [p.getAttribute("data-piramida"), p.getAttribute("points")])).toEqual([
+        ["90+", "100,0 100,0 122.5,36 77.5,36"],
+        ["80-89", "75,40 125,40 147.5,76 52.5,76"],
+        ["70-79", "50,80 150,80 172.5,116 27.5,116"],
+        ["60-69", "25,120 175,120 197.5,156 2.5,156"],
       ]);
       expect(piramida).toHaveTextContent("70–79 th3");
     });
