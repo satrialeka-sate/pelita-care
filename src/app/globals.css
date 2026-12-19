@@ -44,6 +44,14 @@
   --color-chart-belum: #9ea3b0;
   --color-chart-a: #257de0;
   --color-chart-b: #f47230;
+  /* #138: RT donut slices alternate two blue steps (identity is the written RT number). */
+  --color-chart-a-muda: #84b9f3;
+  --color-chart-a-tua: #1757ac;
+  /* #138: age bands, validated in this order (no FAIL; below 3:1, so counts are written on the bars). */
+  --color-chart-usia-1: #00b894;
+  --color-chart-usia-2: #f2a600;
+  --color-chart-usia-3: #ee7fac;
+  --color-chart-usia-4: #6a4ce2;
 
   --color-success: #1f9d55;
   --color-success-bg: #e6f6ec;

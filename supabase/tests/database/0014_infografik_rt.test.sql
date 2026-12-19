@@ -21,11 +21,11 @@ select ok(
 -- Known data: everyone else leaves, then five active lansia and one who moved.
 update lansia set status = 'pindah';
 insert into lansia (nama_lengkap, setuju_didata, rt, tanggal_lahir, butuh_kesehatan, butuh_pangan) values
-  ('A', true, '01', current_date - interval '65 years', true, true),
-  ('B', true, '01', current_date - interval '66 years', true, false),
-  ('C', true, '01', current_date - interval '91 years', false, false),
-  ('D', true, '10', null, true, false),
-  ('E', true, null, current_date - interval '75 years', false, true);
+  ('Lansia A', true, '01', current_date - interval '65 years', true, true),
+  ('Lansia B', true, '01', current_date - interval '66 years', true, false),
+  ('Lansia C', true, '01', current_date - interval '91 years', false, false),
+  ('Lansia D', true, '10', null, true, false),
+  ('Lansia E', true, null, current_date - interval '75 years', false, true);
 insert into lansia (nama_lengkap, setuju_didata, status, rt, tanggal_lahir, butuh_kesehatan)
   values ('Pindah', true, 'pindah', '01', current_date - interval '75 years', true);
 

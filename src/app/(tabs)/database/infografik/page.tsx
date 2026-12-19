@@ -4,7 +4,7 @@ import { InfografikLansia } from "@/components/infografik/infografik-lansia";
 import { AppBar } from "@/components/ui/app-bar";
 import { getInfografikLansia } from "@/lib/data/infografik";
 import { todayJakarta } from "@/lib/format";
-import { buildBarisRt, buildJenisKelamin, buildKebutuhan, buildPrioritas, buildUsia } from "@/lib/infografik";
+import { buildBarisRt, buildJenisKelamin, buildPrioritas, buildUsia, buildUsiaRt } from "@/lib/infografik";
 import { getDb } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Infografik Data Lansia · Pelita Care" };
@@ -23,7 +23,7 @@ export default function InfografikPage() {
 }
 
 async function InfografikContent() {
-  const { ringkasan, sebaran, kebutuhan, demografi } = await getInfografikLansia(getDb());
+  const { ringkasan, sebaran, kebutuhan, demografi, usiaRt } = await getInfografikLansia(getDb());
   return (
     <InfografikLansia
       tanggal={todayJakarta()}
@@ -32,7 +32,8 @@ async function InfografikContent() {
       sebaranRt={buildBarisRt(sebaran)}
       usia={buildUsia(demografi)}
       jenisKelamin={buildJenisKelamin(demografi)}
-      kebutuhan={buildKebutuhan(kebutuhan)}
+      usiaRt={buildUsiaRt(usiaRt)}
+      kebutuhan={kebutuhan}
     />
   );
 }

@@ -190,8 +190,7 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
       expect(donut).toHaveTextContent("4");
       const links = within(rt()).getAllByRole("link");
       expect(links).toHaveLength(RT.length);
-      expect(within(rt()).getByRole("link", { name: "RT 01: 2 lansia" })).toHaveAttribute("href", "/database/lansia?rt=01");
-      expect(within(rt()).getByRole("link", { name: "RT 01: 2 lansia" })).toHaveTextContent("RT 01: 2 orang");
+      expect(within(rt()).getByRole("link", { name: "RT 01: 2 orang" })).toHaveAttribute("href", "/database/lansia?rt=01");
     });
 
     it("tells the count of a tapped slice", async () => {
@@ -200,6 +199,13 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
       await userEvent.click(slice);
       expect(within(rt()).getByRole("status")).toHaveTextContent("RT 03: 2 lansia (50%)");
       expect(slice).toHaveAttribute("stroke-width", "34");
+    });
+
+    it("alternates two blues between neighbours, a third for the last of an odd count", () => {
+      const sebaranRt = buildBarisRt(["01", "02", "03"].map((r) => ({ rt: r, prioritas: "P1", jumlah: 1 })));
+      render(<InfografikLansia {...props({ sebaranRt })} />);
+      const warna = [...rt().querySelectorAll("[data-irisan]")].map((p) => p.getAttribute("stroke"));
+      expect(warna).toEqual(["var(--color-chart-a)", "var(--color-chart-a-muda)", "var(--color-chart-a-tua)"]);
     });
 
     it("leaves small slices unlabelled", () => {

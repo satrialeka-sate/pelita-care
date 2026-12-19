@@ -1,18 +1,22 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Bus, HandHelping, HeartPulse, House, Smile, Utensils, type LucideIcon } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { formatTanggal } from "@/lib/format";
-import type { Bagian, Kebutuhan, RingkasanRow, SebaranRtChart } from "@/lib/infografik";
+import type { Bagian, KebutuhanRow, RingkasanRow, SebaranRtChart, UsiaRtChart } from "@/lib/infografik";
 import { lansiaListHref } from "@/lib/lansia-query";
 import {
   BatangRt,
-  BatangTersegmen,
+  BatangUsiaRt,
   DonutPrioritas,
+  DonutRt,
   GrafikAtauTabel,
+  KebutuhanWilayah,
   KolomUsia,
   LegendaPrioritas,
+  LegendaUsia,
+  PieJenisKelamin,
+  PiramidaUsia,
   Tabel,
   TabelRt,
 } from "./grafik";
@@ -25,16 +29,8 @@ export type InfografikLansiaProps = {
   sebaranRt: SebaranRtChart;
   usia: { kelompok: Bagian[]; tanpaTanggal: number };
   jenisKelamin: { bagian: Bagian[]; belum: number };
-  kebutuhan: Kebutuhan[];
-};
-
-const IKON: Record<string, LucideIcon> = {
-  kesehatan: HeartPulse,
-  pendampingan: HandHelping,
-  pangan: Utensils,
-  sosial: Smile,
-  transportasi: Bus,
-  rumah: House,
+  usiaRt: UsiaRtChart;
+  kebutuhan: KebutuhanRow[];
 };
 
 const ANGKA = "text-[40px] leading-[48px] font-bold";
@@ -44,7 +40,8 @@ const ANGKA = "text-[40px] leading-[48px] font-bold";
  * everyday question, every colour with a written label and every chart with
  * a table, no text under 14 px.
  */
-export function InfografikLansia({ tanggal, ringkasan, prioritas, sebaranRt, usia, jenisKelamin, kebutuhan }: InfografikLansiaProps) {
+export function InfografikLansia(props: InfografikLansiaProps) {
+  const { tanggal, ringkasan, prioritas, sebaranRt, usia, jenisKelamin, usiaRt, kebutuhan } = props;
   return (
     <div className="flex flex-col gap-4 px-4">
       <p className="text-body-s text-text-2">Data per {formatTanggal(tanggal)}</p>
@@ -52,12 +49,14 @@ export function InfografikLansia({ tanggal, ringkasan, prioritas, sebaranRt, usi
         <DataKosong />
       ) : (
         <>
-          <KartuAngka ringkasan={ringkasan} />
+          <KartuAngka total={ringkasan.total} usia={usia} jenisKelamin={jenisKelamin} />
           <KartuPrioritas prioritas={prioritas} />
           <KartuRt data={sebaranRt} />
-          <KartuUsia usia={usia} />
-          <KartuJenisKelamin jenisKelamin={jenisKelamin} />
-          <KartuKebutuhan kebutuhan={kebutuhan} />
+          <KartuUsia usia={usia} usiaRt={usiaRt} />
+          <Kartu judul="Apa yang paling dibutuhkan?">
+            <KebutuhanWilayah rows={kebutuhan} />
+            <p className="text-body-s text-text-2">Satu lansia bisa punya lebih dari satu kebutuhan.</p>
+          </Kartu>
         </>
       )}
     </div>
@@ -87,25 +86,29 @@ export function Kartu({ judul, children }: { judul: string; children: ReactNode 
 }
 
 const UBIN = "flex min-w-0 flex-col gap-1 rounded-2xl bg-bg p-3";
+const JUDUL_UBIN = "text-body-s text-text-2";
 
-function KartuAngka({ ringkasan }: { ringkasan: RingkasanRow }) {
+/** Card A (#138): the total beside a gender pie and the age columns. */
+function KartuAngka({ total, usia, jenisKelamin }: Pick<InfografikLansiaProps, "usia" | "jenisKelamin"> & { total: number }) {
   return (
     <Kartu judul="Berapa lansia yang kita layani?">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Link href={lansiaListHref({})} className={cn(UBIN, "focus-visible:outline-2 focus-visible:outline-primary")}>
-          <span className={cn(ANGKA, "text-navy")}>{ringkasan.total}</span>
-          <span className="text-body-s text-text-2">Total lansia</span>
+          <span className={cn(ANGKA, "text-navy")}>{total}</span>
+          <span className={JUDUL_UBIN}>Total lansia</span>
         </Link>
-        <div className={UBIN}>
-          <span className={cn(ANGKA, "text-p1")}>{ringkasan.p1 + ringkasan.p2}</span>
-          <span className="text-body-s text-text-2">Perlu perhatian</span>
-          <span className="text-body-s text-text">{`P1: ${ringkasan.p1} · P2: ${ringkasan.p2}`}</span>
+        <div className={cn(UBIN, "justify-between")}>
+          <span className={JUDUL_UBIN}>Jenis kelamin</span>
+          <PieJenisKelamin bagian={jenisKelamin.bagian} />
         </div>
-        <div className={UBIN}>
-          <span className={cn(ANGKA, "text-navy")}>{ringkasan.tinggal_sendiri}</span>
-          <span className="text-body-s text-text-2">Tinggal sendiri</span>
+        <div className={cn(UBIN, "col-span-2 sm:col-span-1")}>
+          <span className={JUDUL_UBIN}>Kelompok usia</span>
+          <KolomUsia kelompok={usia.kelompok} />
         </div>
       </div>
+      {jenisKelamin.belum > 0 && (
+        <p className="text-body-s text-text-2">{jenisKelamin.belum} lansia belum diisi jenis kelaminnya</p>
+      )}
     </Kartu>
   );
 }
@@ -124,73 +127,56 @@ function KartuPrioritas({ prioritas }: { prioritas: Bagian[] }) {
   );
 }
 
+/** #138: the donut of all lansia per RT beside the priority bars of the rated ones. */
 function KartuRt({ data }: { data: SebaranRtChart }) {
   return (
     <Kartu judul="Di RT mana lansia kita?">
       <GrafikAtauTabel tabel={<TabelRt data={data} />}>
-        <p className="text-body-s text-text-2">Panjang batang = jumlah lansia. Ketuk RT untuk melihat daftarnya.</p>
-        <BatangRt data={data} />
-        <LegendaPrioritas />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <DonutRt data={data} />
+          <div className="flex flex-col gap-3">
+            <p className="text-body-s text-text-2">Prioritas lansia yang sudah dinilai. Panjang batang = jumlahnya.</p>
+            <BatangRt data={data} />
+            <LegendaPrioritas />
+          </div>
+        </div>
       </GrafikAtauTabel>
+      {data.belumDinilai > 0 && (
+        <p className="text-body-s text-text-2">{data.belumDinilai} lansia belum dinilai, tidak masuk grafik prioritas.</p>
+      )}
       {data.tanpaRt > 0 && <p className="text-body-s text-text-2">{data.tanpaRt} lansia belum ada RT</p>}
     </Kartu>
   );
 }
 
-function KartuUsia({ usia }: { usia: InfografikLansiaProps["usia"] }) {
+const KOLOM_USIA = ["60–69", "70–79", "80–89", "90+"];
+
+/** #138: each RT split into age bands, and the RW total as a pyramid. */
+function KartuUsia({ usia, usiaRt }: Pick<InfografikLansiaProps, "usia" | "usiaRt">) {
   return (
     <Kartu judul="Berapa usia mereka?">
       <GrafikAtauTabel
-        tabel={<Tabel judul="Kelompok usia" kolom={["Usia", "Jumlah"]} baris={usia.kelompok.map((k) => [k.label, k.jumlah])} />}
+        tabel={
+          <Tabel
+            judul="Kelompok usia per RT"
+            kolom={["RT", ...KOLOM_USIA]}
+            baris={usiaRt.rts.map((r) => [`RT ${r.rt}`, ...r.segmen.map((s) => s.jumlah)])}
+          />
+        }
       >
-        <KolomUsia kelompok={usia.kelompok} />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            <p className="text-body-s text-text-2">Satu batang = semua lansia di RT itu. Angka = jumlah orang.</p>
+            <BatangUsiaRt data={usiaRt} />
+            <LegendaUsia />
+          </div>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-body-s font-bold text-navy">Total RW 03</h3>
+            <PiramidaUsia kelompok={usia.kelompok} />
+          </div>
+        </div>
       </GrafikAtauTabel>
       {usia.tanpaTanggal > 0 && <p className="text-body-s text-text-2">{usia.tanpaTanggal} lansia belum ada tanggal lahir</p>}
-    </Kartu>
-  );
-}
-
-function KartuJenisKelamin({ jenisKelamin }: { jenisKelamin: InfografikLansiaProps["jenisKelamin"] }) {
-  return (
-    <Kartu judul="Perempuan atau laki-laki?">
-      <GrafikAtauTabel tabel={tabelBagian("Jenis kelamin", "Jenis kelamin", jenisKelamin.bagian)}>
-        <BatangTersegmen bagian={jenisKelamin.bagian} />
-      </GrafikAtauTabel>
-      {jenisKelamin.belum > 0 && (
-        <p className="text-body-s text-text-2">{jenisKelamin.belum} lansia belum diisi jenis kelaminnya</p>
-      )}
-    </Kartu>
-  );
-}
-
-function KartuKebutuhan({ kebutuhan }: { kebutuhan: Kebutuhan[] }) {
-  return (
-    <Kartu judul="Apa yang paling dibutuhkan?">
-      <GrafikAtauTabel
-        tabel={<Tabel judul="Kebutuhan lansia" kolom={["Kebutuhan", "Jumlah"]} baris={kebutuhan.map((k) => [k.label, k.jumlah])} />}
-      >
-        <ul className="flex flex-col gap-3">
-          {kebutuhan.map(({ value, label, jumlah, persen }) => {
-            const Ikon = IKON[value];
-            return (
-              <li key={value} className="flex flex-col gap-1">
-                <span className="flex items-center gap-2 text-body-s text-text">
-                  <Ikon aria-hidden className="size-5 shrink-0 text-primary" />
-                  {label}
-                </span>
-                {/* Ranked bars from one baseline, the count at the tip (dataviz). */}
-                <span className="flex items-center gap-2 pr-10">
-                  {persen > 0 && (
-                    <span data-batang className="h-4 shrink-0 rounded-r-[4px] bg-primary" style={{ width: `${persen}%` }} />
-                  )}
-                  <span className="text-body-s font-bold text-navy tabular-nums">{jumlah}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </GrafikAtauTabel>
-      <p className="text-body-s text-text-2">Satu lansia bisa punya lebih dari satu kebutuhan.</p>
     </Kartu>
   );
 }
