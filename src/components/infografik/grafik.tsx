@@ -409,7 +409,9 @@ export function KolomUsia({ kelompok }: { kelompok: Bagian[] }) {
           <div className="flex h-20 w-full items-end justify-center border-b border-border">
             <div data-kolom={k.key} className="w-5 rounded-t-[4px] bg-primary" style={{ height: `${k.persen}%` }} />
           </div>
-          <span className="text-body-s text-text-2">{k.label}</span>
+          <span data-label-usia className="text-body-s whitespace-nowrap text-text-2">
+            {k.label}
+          </span>
         </div>
       ))}
     </div>
@@ -433,8 +435,8 @@ export function PieJenisKelamin({ bagian }: { bagian: Bagian[] }) {
   const ada = bagian.filter((b) => b.jumlah > 0);
   let mulai = 0;
   return (
-    <div className="flex items-center gap-3">
-      <svg role="img" aria-label={`Diagram lingkaran jenis kelamin: ${ringkas(bagian)}`} viewBox="0 0 100 100" className="size-16 shrink-0">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3">
+      <svg role="img" aria-label={`Diagram lingkaran jenis kelamin: ${ringkas(bagian)}`} viewBox="0 0 100 100" className="size-20 shrink-0">
         {ada.length === 1 ? (
           <circle data-irisan={ada[0].key} cx="50" cy="50" r="46" fill={WARNA_JK[ada[0].key]} />
         ) : (
@@ -448,7 +450,7 @@ export function PieJenisKelamin({ bagian }: { bagian: Bagian[] }) {
       </svg>
       <ul aria-label="Jenis kelamin" className="flex flex-col gap-1">
         {bagian.map((b) => (
-          <li key={b.key} className="flex items-center gap-1.5 text-body-s text-text">
+          <li key={b.key} className="flex items-center gap-1.5 text-body-s whitespace-nowrap text-text">
             <span aria-hidden className="size-3 shrink-0 rounded-[3px]" style={{ background: WARNA_JK[b.key] }} />
             <span>
               {b.label}: <b className="text-navy tabular-nums">{b.jumlah}</b>
@@ -516,24 +518,50 @@ export function LegendaUsia() {
   );
 }
 
-/** The RW total as a pyramid: the oldest band on top, centred bars as wide as their count (#138). */
+// The pyramid is one triangle 200 wide and 160 tall, cut into four slices of the same height.
+const LAPIS = 40; // height of one slice with its gap
+const CELAH_LAPIS = 4; // gap between slices
+const setengah = (y: number) => (100 * y) / 160;
+
+function irisanSegitiga(i: number) {
+  const atas = i * LAPIS;
+  const bawah = atas + LAPIS - CELAH_LAPIS;
+  const [a, b] = [setengah(atas), setengah(bawah)];
+  return `${100 - a},${atas} ${100 + a},${atas} ${100 + b},${bawah} ${100 - b},${bawah}`;
+}
+
+/**
+ * The RW total as a tidy triangle (#140): the oldest band on top. The slices keep one shape
+ * whatever the counts, so the count is written beside each slice and the table holds the rest.
+ */
 export function PiramidaUsia({ kelompok }: { kelompok: Bagian[] }) {
   const atasKeBawah = [...kelompok].reverse();
+  const baris = "flex h-10 items-center pb-1";
   return (
     <div
       role="img"
       aria-label={"Piramida usia RW 03: " + atasKeBawah.map((k) => `${k.label} th ${k.jumlah}`).join(", ")}
-      className="flex flex-col gap-1"
+      className="flex gap-2"
     >
-      {atasKeBawah.map((k) => (
-        <div key={k.key} className="flex items-center gap-2">
-          <span className="w-20 shrink-0 whitespace-nowrap text-body-s text-text-2">{k.label} th</span>
-          <span className="flex h-8 flex-1 justify-center">
-            <span data-piramida={k.key} className="h-full rounded-[4px]" style={{ width: `${k.persen}%`, background: WARNA_USIA[k.key] }} />
+      <div className="flex w-20 shrink-0 flex-col">
+        {atasKeBawah.map((k) => (
+          <span key={k.key} className={cn(baris, "whitespace-nowrap text-body-s text-text-2")}>
+            {k.label} th
           </span>
-          <span className="w-8 shrink-0 text-right text-body-s font-bold text-navy tabular-nums">{k.jumlah}</span>
-        </div>
-      ))}
+        ))}
+      </div>
+      <svg viewBox="0 0 200 160" preserveAspectRatio="none" aria-hidden className="h-40 min-w-0 flex-1">
+        {atasKeBawah.map((k, i) => (
+          <polygon key={k.key} data-piramida={k.key} points={irisanSegitiga(i)} fill={WARNA_USIA[k.key]} />
+        ))}
+      </svg>
+      <div className="flex w-8 shrink-0 flex-col">
+        {atasKeBawah.map((k) => (
+          <span key={k.key} className={cn(baris, "justify-end text-body-s font-bold text-navy tabular-nums")}>
+            {k.jumlah}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

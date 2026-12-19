@@ -46,6 +46,27 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test("card A centres the total and the pie, the gender legend below the pie (#140)", async ({ page }) => {
+    await page.goto("/database/infografik");
+    const a = page.getByRole("region", { name: "Berapa lansia yang kita layani?" });
+    const kotak = async (l: import("@playwright/test").Locator) => (await l.boundingBox())!;
+    const tengah = (b: { x: number; width: number }) => b.x + b.width / 2;
+    const totalUbin = await kotak(a.getByRole("link", { name: /Total lansia/ }));
+    const angka = await kotak(a.getByRole("link", { name: /Total lansia/ }).getByText("7", { exact: true }));
+    expect(Math.abs(tengah(angka) - tengah(totalUbin))).toBeLessThanOrEqual(2);
+    const pie = await kotak(a.getByRole("img", { name: /^Diagram lingkaran jenis kelamin/ }));
+    const legenda = await kotak(a.getByRole("list", { name: "Jenis kelamin" }));
+    const pieUbin = await kotak(a.getByRole("img", { name: /^Diagram lingkaran jenis kelamin/ }).locator("xpath=../.."));
+    expect(Math.abs(tengah(pie) - tengah(pieUbin))).toBeLessThanOrEqual(2);
+    expect(Math.abs(tengah(legenda) - tengah(pieUbin))).toBeLessThanOrEqual(2);
+    expect(legenda.y).toBeGreaterThanOrEqual(pie.y + pie.height);
+    // The age labels stay on one line each.
+    for (const label of await a.locator("[data-label-usia]").all()) {
+      expect((await kotak(label)).height).toBeLessThanOrEqual(20);
+    }
+    await expect(a.locator("[data-label-usia]")).toHaveCount(4);
+  });
+
   test("tapping an RT row opens the list filtered by that RT", async ({ page }) => {
     await page.goto("/database/infografik");
     await page.getByRole("link", { name: /^RT 05:/ }).click();
