@@ -12,9 +12,13 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     await expect(page.getByText(/^Data per \d{1,2} \w{3} \d{4}$/)).toBeVisible();
     const a = page.getByRole("region", { name: "Berapa lansia yang kita layani?" });
     await expect(a.getByRole("link", { name: /Total lansia/ })).toContainText("7");
-    await expect(a).toContainText("P1: 2 · P2: 1");
+    // #138: the gender pie and the age columns sit beside the total.
+    await expect(a.getByRole("img", { name: /^Diagram lingkaran jenis kelamin/ })).toBeVisible();
+    await expect(a.locator("[data-kolom]")).toHaveCount(4);
     const b = page.getByRole("region", { name: "Di RT mana lansia kita?" });
-    await expect(b.getByRole("link", { name: /^RT \d\d: \d+ lansia$/ })).toHaveCount(RT.length);
+    await expect(b.getByRole("link", { name: /^RT \d\d: \d+ orang$/ })).toHaveCount(RT.length);
+    await expect(b.getByRole("img", { name: /^Diagram lingkaran lansia per RT/ })).toContainText("7");
+    await expect(b.getByRole("img", { name: /^Prioritas per RT/ })).toBeVisible();
     // #133: charts. The priority donut adds up to the 7 active lansia of the seed.
     const donut = page.getByRole("region", { name: "Seberapa mendesak keadaan mereka?" });
     await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toContainText("7");
@@ -27,10 +31,15 @@ test.describe("Infografik Data Lansia (PRD Revisi 1 §7)", () => {
     await expect(donut.getByRole("button", { name: "Lihat grafik" })).not.toHaveAttribute("aria-disabled");
     await donut.getByRole("button", { name: "Lihat grafik" }).click();
     await expect(donut.getByRole("img", { name: /^Diagram lingkaran prioritas/ })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Berapa usia mereka?" }).locator("[data-kolom]")).toHaveCount(4);
-    await expect(page.getByRole("region", { name: "Perempuan atau laki-laki?" }).getByRole("list")).toContainText("Perempuan");
+    const usia = page.getByRole("region", { name: "Berapa usia mereka?" });
+    await expect(usia.getByRole("img", { name: /^Kelompok usia per RT/ })).toBeVisible();
+    await expect(usia.locator("[data-piramida]")).toHaveCount(4);
+    await expect(page.getByRole("region", { name: "Perempuan atau laki-laki?" })).toHaveCount(0);
     const c = page.getByRole("region", { name: "Apa yang paling dibutuhkan?" });
     await expect(c.getByRole("listitem").first()).toContainText("Kesehatan/obat3");
+    await c.getByRole("combobox", { name: "Pilih wilayah" }).selectOption("02");
+    await c.getByRole("button", { name: "Lihat tabel" }).click();
+    await expect(c.getByRole("table", { name: "Kebutuhan lansia RT 02" })).toBeVisible();
     // Only aggregates: no names from the seed appear on the page.
     await expect(page.getByText("Siti Aminah")).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
