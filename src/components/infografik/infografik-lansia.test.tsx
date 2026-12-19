@@ -288,7 +288,7 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
         ["70-79", "50,80 150,80 172.5,116 27.5,116"],
         ["60-69", "25,120 175,120 197.5,156 2.5,156"],
       ]);
-      expect(piramida).toHaveTextContent("70–79 th3");
+      expect(piramida).toHaveTextContent("90+ th80–89 th70–79 th60–69 th0130");
     });
 
     it("shows the bands per RT as a table", async () => {
