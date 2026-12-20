@@ -190,6 +190,14 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"v_kebutuhan_rt": {
+                  Row: {
+                    "jumlah": number | null,"kebutuhan": string | null,"rt": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"v_lama_kunjungan": {
                   Row: {
                     "foto_path": string | null,"foto_thumb_path": string | null,"hari": number | null,"id": string,"nama_lengkap": string,"prioritas": string | null,"rt": string | null,"setuju_difoto": boolean
@@ -235,6 +243,14 @@ isOneToOne: false
                 },"v_sebaran_rt": {
                   Row: {
                     "jumlah": number | null,"prioritas": string | null,"rt": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"v_usia_rt": {
+                  Row: {
+                    "jumlah": number | null,"kategori": string | null,"rt": string | null
                   }
                   ComputedFields: never
                   Relationships: [

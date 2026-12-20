@@ -4,11 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildBarisRt,
   buildJenisKelamin,
-  buildKebutuhan,
   buildPrioritas,
   buildUsia,
+  buildUsiaRt,
   type DemografiRow,
+  type KebutuhanRow,
   type SebaranRow,
+  type UsiaRtRow,
 } from "@/lib/infografik";
 import { RT } from "@/lib/options";
 import { InfografikLansia, type InfografikLansiaProps } from "./infografik-lansia";
@@ -26,6 +28,18 @@ const DEMOGRAFI: DemografiRow[] = [
   { dimensi: "jenis_kelamin", kategori: "L", jumlah: 1 },
 ];
 
+const KEBUTUHAN: KebutuhanRow[] = [
+  { rt: "01", kebutuhan: "kesehatan", jumlah: 3 },
+  { rt: "03", kebutuhan: "kesehatan", jumlah: 1 },
+  { rt: "03", kebutuhan: "pangan", jumlah: 1 },
+];
+const USIA_RT: UsiaRtRow[] = [
+  { rt: "01", kategori: "70-79", jumlah: 2 },
+  { rt: "01", kategori: "80-89", jumlah: 1 },
+  { rt: "03", kategori: "70-79", jumlah: 1 },
+  { rt: "03", kategori: "belum", jumlah: 2 },
+];
+
 const props = (over: Partial<InfografikLansiaProps> = {}): InfografikLansiaProps => ({
   tanggal: "2026-12-08",
   ringkasan: { total: 7, p1: 3, p2: 4, tinggal_sendiri: 2 },
@@ -33,10 +47,8 @@ const props = (over: Partial<InfografikLansiaProps> = {}): InfografikLansiaProps
   sebaranRt: buildBarisRt(SEBARAN),
   usia: buildUsia(DEMOGRAFI),
   jenisKelamin: buildJenisKelamin(DEMOGRAFI),
-  kebutuhan: buildKebutuhan([
-    { kebutuhan: "kesehatan", jumlah: 4 },
-    { kebutuhan: "pangan", jumlah: 1 },
-  ]),
+  usiaRt: buildUsiaRt(USIA_RT),
+  kebutuhan: KEBUTUHAN,
   ...over,
 });
 
@@ -48,16 +60,55 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
     expect(screen.getByText("Data per 8 Des 2026")).toBeInTheDocument();
   });
 
-  it("card A: total links to the list, attention in red with P1 and P2, living alone", () => {
-    render(<InfografikLansia {...props()} />);
-    const a = kartu("Berapa lansia yang kita layani?");
-    const total = within(a).getByRole("link", { name: /Total lansia/ });
-    expect(total).toHaveAttribute("href", "/database/lansia");
-    expect(within(total).getByText("7")).toHaveClass("text-[40px]", "font-bold");
-    const perhatian = within(a).getByText("Perlu perhatian").parentElement!;
-    expect(within(perhatian).getByText("7")).toHaveClass("text-p1");
-    expect(perhatian).toHaveTextContent("P1: 3 · P2: 4");
-    expect(within(a).getByText("Tinggal sendiri").parentElement).toHaveTextContent("2");
+  describe("card A (#138: total, gender pie, age columns)", () => {
+    const a = () => kartu("Berapa lansia yang kita layani?");
+
+    it("links the total to the list; the attention and living-alone tiles are gone", () => {
+      render(<InfografikLansia {...props()} />);
+      const total = within(a()).getByRole("link", { name: /Total lansia/ });
+      expect(total).toHaveAttribute("href", "/database/lansia");
+      expect(within(total).getByText("7")).toHaveClass("text-[40px]", "font-bold");
+      expect(within(a()).queryByText("Perlu perhatian")).not.toBeInTheDocument();
+      expect(within(a()).queryByText("Tinggal sendiri")).not.toBeInTheDocument();
+    });
+
+    it("draws a gender pie with the counts written beside it", () => {
+      render(<InfografikLansia {...props()} />);
+      const pie = within(a()).getByRole("img", { name: "Diagram lingkaran jenis kelamin: Wanita 3, Pria 1" });
+      expect([...pie.querySelectorAll("[data-irisan]")].map((p) => p.getAttribute("data-irisan"))).toEqual(["P", "L"]);
+      expect(pie.querySelector('[data-irisan="P"]')).toHaveAttribute("fill", "var(--color-chart-a)");
+      const legenda = within(a()).getByRole("list", { name: "Jenis kelamin" });
+      expect(within(legenda).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Wanita: 3", "Pria: 1"]);
+      expect(within(a()).queryByText(/belum diisi/)).not.toBeInTheDocument();
+      // No separate gender card any more.
+      expect(screen.queryByRole("region", { name: "Perempuan atau laki-laki?" })).not.toBeInTheDocument();
+    });
+
+    it("draws a full disc for one gender, nothing for none, and notes the unknown", () => {
+      const satu = buildJenisKelamin([{ dimensi: "jenis_kelamin", kategori: "L", jumlah: 2 }]);
+      const { unmount } = render(<InfografikLansia {...props({ jenisKelamin: satu })} />);
+      const irisan = a().querySelectorAll("[data-irisan]");
+      expect(irisan).toHaveLength(1);
+      expect(irisan[0].tagName.toLowerCase()).toBe("circle");
+      unmount();
+      const kosong = buildJenisKelamin([{ dimensi: "jenis_kelamin", kategori: "belum", jumlah: 4 }]);
+      render(<InfografikLansia {...props({ jenisKelamin: kosong })} />);
+      expect(a().querySelectorAll("[data-irisan]")).toHaveLength(0);
+      expect(within(a()).getByText("4 lansia belum diisi jenis kelaminnya")).toBeInTheDocument();
+    });
+
+    it("draws one column per age band, the count on its cap", () => {
+      render(<InfografikLansia {...props()} />);
+      const kolom = [...a().querySelectorAll<HTMLElement>("[data-kolom]")];
+      expect(kolom.map((k) => [k.getAttribute("data-kolom"), k.style.height])).toEqual([
+        ["60-69", "0%"],
+        ["70-79", "100%"],
+        ["80-89", "33%"],
+        ["90+", "0%"],
+      ]);
+      expect(kolom[1]).toHaveClass("bg-primary");
+      expect(within(a()).getByRole("img", { name: "Kelompok usia: 60–69 0, 70–79 3, 80–89 1, 90+ 0" })).toBeInTheDocument();
+    });
   });
 
   describe("priority donut", () => {
@@ -128,100 +179,161 @@ describe("InfografikLansia (PRD Revisi 1 §7; charts #133)", () => {
     });
   });
 
-  describe("RT bars", () => {
+  describe("RT card (#138: donut of lansia per RT, priority bars of rated lansia only)", () => {
     const rt = () => kartu("Di RT mana lansia kita?");
 
-    it("draws a stacked bar per RT, total at the tip, linking to the filtered list", () => {
+    it("draws a donut slice per RT with lansia, labelled with its number, and a legend linking to each list", () => {
       render(<InfografikLansia {...props()} />);
-      expect(within(rt()).getAllByRole("link")).toHaveLength(RT.length);
-      const rt01 = within(rt()).getByRole("link", { name: "RT 01: 2 lansia" });
-      expect(rt01).toHaveAttribute("href", "/database/lansia?rt=01");
-      const segmen = [...rt01.querySelectorAll<HTMLElement>("[data-segmen]")];
-      expect(segmen.map((s) => [s.getAttribute("data-segmen"), s.style.width])).toEqual([
-        ["P1", "50%"],
-        ["belum", "50%"],
+      const donut = within(rt()).getByRole("img", { name: /^Diagram lingkaran lansia per RT: RT 01 2, RT 02 0, RT 03 2/ });
+      expect([...donut.querySelectorAll("[data-irisan]")].map((p) => p.getAttribute("data-irisan"))).toEqual(["01", "03"]);
+      expect([...donut.querySelectorAll("[data-label]")].map((t) => t.textContent)).toEqual(["01", "03"]);
+      expect(donut).toHaveTextContent("4");
+      const links = within(rt()).getAllByRole("link");
+      expect(links).toHaveLength(RT.length);
+      expect(within(rt()).getByRole("link", { name: "RT 01: 2 orang" })).toHaveAttribute("href", "/database/lansia?rt=01");
+    });
+
+    it("tells the count of a tapped slice", async () => {
+      render(<InfografikLansia {...props()} />);
+      const slice = rt().querySelector('[data-irisan="03"]')!;
+      await userEvent.click(slice);
+      expect(within(rt()).getByRole("status")).toHaveTextContent("RT 03: 2 lansia (50%)");
+      expect(slice).toHaveAttribute("stroke-width", "34");
+    });
+
+    it("alternates two blues between neighbours, a third for the last of an odd count", () => {
+      const sebaranRt = buildBarisRt(["01", "02", "03"].map((r) => ({ rt: r, prioritas: "P1", jumlah: 1 })));
+      render(<InfografikLansia {...props({ sebaranRt })} />);
+      const warna = [...rt().querySelectorAll("[data-irisan]")].map((p) => p.getAttribute("stroke"));
+      expect(warna).toEqual(["var(--color-chart-a)", "var(--color-chart-a-muda)", "var(--color-chart-a-tua)"]);
+    });
+
+    it("leaves small slices unlabelled", () => {
+      const sebaranRt = buildBarisRt([
+        { rt: "01", prioritas: "P1", jumlah: 40 },
+        { rt: "02", prioritas: "P1", jumlah: 1 },
       ]);
-      expect(rt01).toHaveTextContent("2");
-      const rt03 = within(rt()).getByRole("link", { name: "RT 03: 2 lansia" });
-      expect(rt03.querySelector<HTMLElement>("[data-batang]")!.style.width).toBe("100%");
-      expect(within(rt()).getByRole("link", { name: "RT 02: 0 lansia" }).querySelectorAll("[data-segmen]")).toHaveLength(0);
-      expect(within(rt()).getByRole("list", { name: "Keterangan warna" })).toBeInTheDocument();
+      render(<InfografikLansia {...props({ sebaranRt })} />);
+      const donut = within(rt()).getByRole("img", { name: /^Diagram lingkaran lansia per RT/ });
+      expect(donut.querySelectorAll("[data-irisan]")).toHaveLength(2);
+      expect([...donut.querySelectorAll("[data-label]")].map((t) => t.textContent)).toEqual(["01"]);
+    });
+
+    it("draws the priority bars of rated lansia only and notes the rest", () => {
+      render(<InfografikLansia {...props()} />);
+      const bars = within(rt()).getByRole("img", { name: /^Prioritas per RT/ });
+      const rt01 = bars.querySelector<HTMLElement>('[data-baris-rt="01"]')!;
+      expect([...rt01.querySelectorAll<HTMLElement>("[data-segmen]")].map((s) => [s.getAttribute("data-segmen"), s.style.width])).toEqual([
+        ["P1", "100%"],
+      ]);
+      expect(rt01.querySelector<HTMLElement>("[data-batang]")!.style.width).toBe("50%");
+      expect(rt01).toHaveTextContent("1");
+      expect(bars.querySelector('[data-baris-rt="02"] [data-batang]')).toBeNull();
+      const legend = within(rt()).getByRole("list", { name: "Keterangan warna" });
+      expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "P1 Sangat Tinggi",
+        "P2 Tinggi",
+        "P3 Sedang",
+        "P4 Pantau Rutin",
+      ]);
+      expect(within(rt()).getByText("1 lansia belum dinilai, tidak masuk grafik prioritas.")).toBeInTheDocument();
       expect(within(rt()).queryByText(/belum ada RT/)).not.toBeInTheDocument();
     });
 
     it("notes lansia without an RT and offers a table", async () => {
-      render(<InfografikLansia {...props({ sebaranRt: buildBarisRt([...SEBARAN, { rt: null, prioritas: "P2", jumlah: 3 }]) })} />);
+      render(<InfografikLansia {...props({ sebaranRt: buildBarisRt([...SEBARAN.slice(2), { rt: null, prioritas: "P2", jumlah: 3 }]) })} />);
       expect(within(rt()).getByText("3 lansia belum ada RT")).toBeInTheDocument();
+      expect(within(rt()).queryByText(/belum dinilai, tidak masuk/)).not.toBeInTheDocument();
       await userEvent.click(within(rt()).getByRole("button", { name: "Lihat tabel" }));
       const rows = within(within(rt()).getByRole("table", { name: "Lansia per RT" })).getAllByRole("row");
-      expect(rows[0]).toHaveTextContent("RTP1P2P3P4BelumTotal");
-      expect(rows[1]).toHaveTextContent("RT 01100012");
+      expect(rows[0]).toHaveTextContent("RTJumlahP1P2P3P4Belum");
+      expect(rows[3]).toHaveTextContent("RT 03200020");
       expect(rows).toHaveLength(RT.length + 1);
     });
   });
 
-  describe("age columns", () => {
-    it("draws one column per age band, the count on its cap, and notes missing birth dates", async () => {
+  describe("age card (#138: 100% bars per RT and the RW pyramid)", () => {
+    const usia = () => kartu("Berapa usia mereka?");
+
+    it("splits each RT into its age bands, the count on the segment where it fits", () => {
       render(<InfografikLansia {...props()} />);
-      const usia = kartu("Berapa usia mereka?");
-      const kolom = [...usia.querySelectorAll<HTMLElement>("[data-kolom]")];
-      expect(kolom.map((k) => [k.getAttribute("data-kolom"), k.style.height])).toEqual([
-        ["60-69", "0%"],
-        ["70-79", "100%"],
-        ["80-89", "33%"],
-        ["90+", "0%"],
+      const bars = within(usia()).getByRole("img", { name: /^Kelompok usia per RT/ });
+      const rt01 = bars.querySelector('[data-usia-rt="01"]')!;
+      expect([...rt01.querySelectorAll<HTMLElement>("[data-segmen]")].map((s) => [s.getAttribute("data-segmen"), s.style.width, s.textContent])).toEqual([
+        ["70-79", "67%", "2"],
+        ["80-89", "33%", "1"],
       ]);
-      expect(kolom[1]).toHaveClass("bg-primary");
-      expect(within(usia).getByRole("img", { name: "Kelompok usia: 60–69 0, 70–79 3, 80–89 1, 90+ 0" })).toBeInTheDocument();
-      expect(within(usia).getByText("2 lansia belum ada tanggal lahir")).toBeInTheDocument();
-      await userEvent.click(within(usia).getByRole("button", { name: "Lihat tabel" }));
-      expect(within(usia).getByRole("table", { name: "Kelompok usia" })).toHaveTextContent("70–793");
+      expect(bars.querySelector('[data-usia-rt="02"]')!.querySelectorAll("[data-segmen]")).toHaveLength(0);
+      expect(within(usia()).getByRole("list", { name: "Keterangan warna" })).toHaveTextContent("60–69 th70–79 th80–89 th90+ th");
+      expect(within(usia()).getByText("2 lansia belum ada tanggal lahir")).toBeInTheDocument();
+    });
+
+    it("hides the count on a segment too thin to hold it", () => {
+      const usiaRt = buildUsiaRt([
+        { rt: "01", kategori: "60-69", jumlah: 19 },
+        { rt: "01", kategori: "90+", jumlah: 1 },
+      ]);
+      render(<InfografikLansia {...props({ usiaRt })} />);
+      const segmen = usia().querySelectorAll('[data-usia-rt="01"] [data-segmen]');
+      expect([...segmen].map((s) => s.textContent)).toEqual(["19", ""]);
+    });
+
+    it("stacks the RW total into a tidy triangle, oldest band on top, the counts written beside it (#140)", () => {
+      render(<InfografikLansia {...props()} />);
+      const piramida = within(usia()).getByRole("img", { name: "Piramida usia RW 03: 90+ th 0, 80–89 th 1, 70–79 th 3, 60–69 th 0" });
+      // Four slices of one triangle, the same height each: the shape stays a triangle whatever the counts.
+      expect([...piramida.querySelectorAll("[data-piramida]")].map((p) => [p.getAttribute("data-piramida"), p.getAttribute("points")])).toEqual([
+        ["90+", "100,0 100,0 122.5,36 77.5,36"],
+        ["80-89", "75,40 125,40 147.5,76 52.5,76"],
+        ["70-79", "50,80 150,80 172.5,116 27.5,116"],
+        ["60-69", "25,120 175,120 197.5,156 2.5,156"],
+      ]);
+      expect(piramida).toHaveTextContent("90+ th80–89 th70–79 th60–69 th0130");
+    });
+
+    it("shows the bands per RT as a table", async () => {
+      render(<InfografikLansia {...props()} />);
+      await userEvent.click(within(usia()).getByRole("button", { name: "Lihat tabel" }));
+      const rows = within(within(usia()).getByRole("table", { name: "Kelompok usia per RT" })).getAllByRole("row");
+      expect(rows[0]).toHaveTextContent("RT60–6970–7980–8990+");
+      expect(rows[1]).toHaveTextContent("RT 010210");
+      expect(rows).toHaveLength(RT.length + 1);
     });
   });
 
-  describe("gender bar", () => {
-    it("splits one bar into women and men with a legend of counts and shares", async () => {
-      render(<InfografikLansia {...props()} />);
-      const jk = kartu("Perempuan atau laki-laki?");
-      const segmen = [...jk.querySelectorAll<HTMLElement>("[data-segmen]")];
-      expect(segmen.map((s) => [s.getAttribute("data-segmen"), s.style.width])).toEqual([
-        ["P", "75%"],
-        ["L", "25%"],
-      ]);
-      expect(within(within(jk).getByRole("list", { name: "Keterangan warna" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-        "Perempuan375%",
-        "Laki-laki125%",
-      ]);
-      expect(within(jk).queryByText(/belum diisi/)).not.toBeInTheDocument();
-      await userEvent.click(within(jk).getByRole("button", { name: "Lihat tabel" }));
-      expect(within(jk).getByRole("table", { name: "Jenis kelamin" })).toHaveTextContent("Perempuan375%");
-    });
+  describe("needs bars (#138: per RT or the whole RW)", () => {
+    const c = () => kartu("Apa yang paling dibutuhkan?");
 
-    it("notes lansia whose gender is not filled in", () => {
-      const jenisKelamin = buildJenisKelamin([{ dimensi: "jenis_kelamin", kategori: "belum", jumlah: 4 }]);
-      render(<InfografikLansia {...props({ jenisKelamin })} />);
-      const jk = kartu("Perempuan atau laki-laki?");
-      expect(within(jk).getByText("4 lansia belum diisi jenis kelaminnya")).toBeInTheDocument();
-      expect(jk.querySelectorAll("[data-segmen]")).toHaveLength(0);
-    });
-  });
-
-  describe("needs bars", () => {
-    it("ranks the six needs with one-colour bars, the count at the tip", async () => {
+    it("ranks the six needs of the whole RW with one-colour bars, the count at the tip", async () => {
       render(<InfografikLansia {...props()} />);
-      const c = kartu("Apa yang paling dibutuhkan?");
-      const items = within(c).getAllByRole("listitem");
+      const pilih = within(c()).getByRole("combobox", { name: "Pilih wilayah" });
+      expect(pilih).toHaveValue("");
+      expect(within(pilih).getAllByRole("option").map((o) => o.textContent)).toEqual([
+        "RW 03 (RT 01–10)",
+        ...RT.map((r) => r.label),
+      ]);
+      const items = within(c()).getAllByRole("listitem");
       expect(items).toHaveLength(6);
       expect(items[0]).toHaveTextContent("Kesehatan/obat4");
       expect(items[1]).toHaveTextContent("Pangan1");
-      const bars = c.querySelectorAll<HTMLElement>("[data-batang]");
+      const bars = c().querySelectorAll<HTMLElement>("[data-batang]");
       expect(bars[0].style.width).toBe("100%");
       expect(bars[1].style.width).toBe("25%");
       expect(bars[0]).toHaveClass("bg-primary");
       expect(items[0].querySelector("svg")).toBeInTheDocument();
-      expect(within(c).getByText("Satu lansia bisa punya lebih dari satu kebutuhan.")).toBeInTheDocument();
-      await userEvent.click(within(c).getByRole("button", { name: "Lihat tabel" }));
-      expect(within(c).getByRole("table", { name: "Kebutuhan lansia" })).toHaveTextContent("Kesehatan/obat4");
+      expect(within(c()).getByText("Satu lansia bisa punya lebih dari satu kebutuhan.")).toBeInTheDocument();
+      await userEvent.click(within(c()).getByRole("button", { name: "Lihat tabel" }));
+      expect(within(c()).getByRole("table", { name: "Kebutuhan lansia RW 03 (RT 01–10)" })).toHaveTextContent("Kesehatan/obat4");
+    });
+
+    it("counts one RT when it is picked", async () => {
+      render(<InfografikLansia {...props()} />);
+      await userEvent.selectOptions(within(c()).getByRole("combobox", { name: "Pilih wilayah" }), "03");
+      const items = within(c()).getAllByRole("listitem");
+      expect(items[0]).toHaveTextContent("Kesehatan/obat1");
+      expect(items[1]).toHaveTextContent("Pangan1");
+      await userEvent.click(within(c()).getByRole("button", { name: "Lihat tabel" }));
+      expect(within(c()).getByRole("table", { name: "Kebutuhan lansia RT 03" })).toHaveTextContent("Pangan1");
     });
   });
 
